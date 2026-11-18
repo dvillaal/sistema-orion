@@ -1,4 +1,5 @@
 import type { Resultados } from "@/motor/motor";
+import { TextoVotosEmitidos } from "./texto-votos-emitidos";
 
 /**
  * Totales por opción en el orden de la pregunta. No resalta ganador ni resuelve empates:
@@ -23,9 +24,7 @@ export function ResultadosPregunta({ resultados }: { resultados: Resultados }) {
           </li>
         ))}
       </ul>
-      <p className="suave">
-        {votosEmitidos} de {votosHabilitados} votos emitidos
-      </p>
+      <TextoVotosEmitidos className="suave" votosEmitidos={votosEmitidos} votosHabilitados={votosHabilitados} />
     </div>
   );
 }

@@ -52,20 +52,32 @@ export interface Votante {
   grupo: { id: string; nombre: string };
 }
 
-/** Cómo va una pregunta abierta. Nunca dice qué se votó. */
-export interface Avance {
+/** Votos emitidos frente a los votos habilitados fijados al lanzar una pregunta. */
+export interface VotosEmitidos {
   votosEmitidos: number;
   /** Suma de los votos habilitados fijados al lanzar. */
   votosHabilitados: number;
+}
+
+/** Cómo va una pregunta abierta. Nunca dice qué se votó. */
+export interface Avance extends VotosEmitidos {
   gruposPendientes: { nombre: string; votosPendientes: number }[];
 }
 
 /** Resultados de una pregunta cerrada: totales por opción, sin declarar ganador. */
-export interface Resultados {
+export interface Resultados extends VotosEmitidos {
   preguntaId: string;
   enunciado: string;
   /** En el orden de la pregunta, no ordenadas por votos. */
   opciones: { id: string; texto: string; votos: number }[];
-  votosEmitidos: number;
-  votosHabilitados: number;
+}
+
+/**
+ * Lo que se proyecta en la asamblea: nunca códigos de puesto, ni totales de preguntas abiertas,
+ * ni qué grupos faltan por votar (eso solo lo ve el administrador en el panel).
+ */
+export interface VistaDeProyeccion {
+  abiertas: (VotosEmitidos & { preguntaId: string; enunciado: string })[];
+  /** Las preguntas cerradas, de la creada más recientemente a la más antigua. */
+  cerradas: Resultados[];
 }

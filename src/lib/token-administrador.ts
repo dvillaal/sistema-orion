@@ -8,7 +8,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * (o hasta rotar SESSION_SECRET).
  */
 export const COOKIE_SESION_ADMINISTRADOR = "sesion_administrador";
-export const DURACION_SESION_MS = 24 * 60 * 60 * 1000;
+/** 30 días: en la práctica no vence durante la asamblea (el proyecto se apaga después). */
+export const DURACION_SESION_MS = 30 * 24 * 60 * 60 * 1000;
 
 // Contextos distintos para que una firma de un uso nunca sea válida en el otro.
 type Contexto = "token" | "contrasena";
@@ -42,6 +43,11 @@ export function tokenAdministradorValido(token: string | undefined, ahora = Date
   if (!expira || !firma) return false;
   if (!igualesSeguro(firma, firmar("token", expira))) return false;
   return Number(expira) > ahora;
+}
+
+/** Instante (ms) en que vence un token ya validado con tokenAdministradorValido. */
+export function vencimientoTokenAdministrador(token: string): number {
+  return Number(token.split(".")[0]);
 }
 
 /** Compara la contraseña ingresada con ADMINISTRADOR_PASSWORD en tiempo constante. */

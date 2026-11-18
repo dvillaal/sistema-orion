@@ -8,6 +8,7 @@ import type {
   Grupo,
   Pregunta,
   Votante,
+  VistaDeProyeccion,
 } from "./dominio";
 import { ErrorDeDominio } from "./errores";
 import {
@@ -30,6 +31,8 @@ export type {
   Pregunta,
   Puesto,
   Votante,
+  VistaDeProyeccion,
+  VotosEmitidos,
 } from "./dominio";
 export { ErrorDeDominio } from "./errores";
 
@@ -54,6 +57,8 @@ export interface Motor {
   resultados(preguntaId: string): Promise<Resultados>;
   /** Resultados de todas las preguntas cerradas, en el orden en que se crearon. */
   resultadosDePreguntasCerradas(): Promise<Resultados[]>;
+  /** Avance de las preguntas abiertas y resultados de las cerradas, para proyectar. */
+  vistaDeProyeccion(): Promise<VistaDeProyeccion>;
   /** Identifica al votante por su código de puesto (acepta minúsculas, espacios o sin guion). */
   ingresar(codigoEscrito: string): Promise<Votante>;
   /** Preguntas abiertas en las que el puesto todavía puede votar. */
@@ -130,6 +135,19 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
 
   async function nombresDeGrupos(): Promise<Map<string, string>> {
     return new Map((await repositorio.listarGrupos()).map((g) => [g.id, g.nombre]));
+  }
+
+  async function avancesDeAbiertas(preguntas: PreguntaGuardada[]): Promise<Map<string, Avance>> {
+    const abiertas = preguntas.filter((p) => p.estado === "abierta");
+    if (abiertas.length === 0) return new Map();
+    const nombres = await nombresDeGrupos();
+    return new Map(
+      await Promise.all(abiertas.map(async (p) => [p.id, await calcularAvance(p, nombres)] as const)),
+    );
+  }
+
+  function resultadosDeCerradas(preguntas: PreguntaGuardada[]): Promise<Resultados[]> {
+    return Promise.all(preguntas.filter((p) => p.estado === "cerrada").map(calcularResultados));
   }
 
   async function calcularResultados(pregunta: PreguntaGuardada): Promise<Resultados> {
@@ -263,11 +281,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
     },
 
     async avanceDePreguntasAbiertas() {
-      const [preguntas, nombres] = await Promise.all([repositorio.listarPreguntas(), nombresDeGrupos()]);
-      const abiertas = preguntas.filter((p) => p.estado === "abierta");
-      return new Map(
-        await Promise.all(abiertas.map(async (p) => [p.id, await calcularAvance(p, nombres)] as const)),
-      );
+      return avancesDeAbiertas(await repositorio.listarPreguntas());
     },
 
     async resultados(preguntaId) {
@@ -279,8 +293,22 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
     },
 
     async resultadosDePreguntasCerradas() {
-      const cerradas = (await repositorio.listarPreguntas()).filter((p) => p.estado === "cerrada");
-      return Promise.all(cerradas.map(calcularResultados));
+      return resultadosDeCerradas(await repositorio.listarPreguntas());
+    },
+
+    async vistaDeProyeccion() {
+      const preguntas = await repositorio.listarPreguntas();
+      const [avances, cerradas] = await Promise.all([avancesDeAbiertas(preguntas), resultadosDeCerradas(preguntas)]);
+      return {
+        // Del avance solo se proyectan los números: los grupos pendientes quedan en el panel.
+        abiertas: preguntas
+          .filter((p) => avances.has(p.id))
+          .map((p) => {
+            const { votosEmitidos, votosHabilitados } = avances.get(p.id)!;
+            return { preguntaId: p.id, enunciado: p.enunciado, votosEmitidos, votosHabilitados };
+          }),
+        cerradas: cerradas.reverse(),
+      };
     },
 
     ingresar,

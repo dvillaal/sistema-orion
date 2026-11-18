@@ -1,5 +1,6 @@
 import type { Avance, EstadoPregunta, Pregunta, Resultados } from "@/motor/motor";
 import { ResultadosPregunta } from "../componentes/resultados-pregunta";
+import { TextoVotosEmitidos } from "../componentes/texto-votos-emitidos";
 import { BotonCerrar } from "./boton-cerrar";
 import { BotonLanzar } from "./boton-lanzar";
 
@@ -62,12 +63,7 @@ export function ListaPreguntas({
 function AvancePregunta({ avance }: { avance: Avance }) {
   return (
     <div className="avance">
-      <p>
-        <strong>
-          {avance.votosEmitidos} de {avance.votosHabilitados}
-        </strong>{" "}
-        votos emitidos
-      </p>
+      <TextoVotosEmitidos votosEmitidos={avance.votosEmitidos} votosHabilitados={avance.votosHabilitados} />
       {avance.gruposPendientes.length === 0 ? (
         <p className="exito">Todos los grupos votaron.</p>
       ) : (

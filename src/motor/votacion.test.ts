@@ -338,3 +338,24 @@ describe("resultados", () => {
     expect((await motor.resultadosDePreguntasCerradas()).map((r) => r.preguntaId)).toEqual([sede.id]);
   });
 });
+
+describe("vista de proyección", () => {
+  it("muestra el avance de las abiertas sin totales por opción, y los resultados de las cerradas, la más nueva primero", async () => {
+    const { motor, acta, si } = await asambleaConActa();
+    const sede = await motor.crearPregunta({ enunciado: "¿Sede?", opciones: ["Bogotá", "Cali"] });
+    const fecha = await motor.crearPregunta({ enunciado: "¿Fecha?", opciones: ["Marzo", "Abril"] });
+    await motor.crearPregunta({ enunciado: "¿Borrador?", opciones: ["A", "B"] });
+    await motor.lanzarPregunta(sede.id);
+    await motor.lanzarPregunta(fecha.id);
+    await motor.emitirVoto({ codigo: "HAL-111", preguntaId: acta.id, opcionId: si.id });
+    await motor.cerrarPregunta(sede.id);
+    await motor.cerrarPregunta(fecha.id);
+
+    const vista = await motor.vistaDeProyeccion();
+
+    expect(vista.abiertas).toEqual([
+      { preguntaId: acta.id, enunciado: "¿Aprobamos el acta?", votosEmitidos: 1, votosHabilitados: 2 },
+    ]);
+    expect(vista.cerradas.map((r) => r.enunciado)).toEqual(["¿Fecha?", "¿Sede?"]);
+  });
+});

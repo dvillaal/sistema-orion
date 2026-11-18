@@ -8,6 +8,7 @@ import {
   COOKIE_SESION_ADMINISTRADOR,
   crearTokenAdministrador,
   tokenAdministradorValido,
+  vencimientoTokenAdministrador,
 } from "./token-administrador";
 
 export async function iniciarSesionAdministrador(): Promise<void> {
@@ -28,10 +29,12 @@ export async function cerrarSesionAdministrador(): Promise<void> {
 /**
  * Verificación autoritativa de la sesión de administrador. Usar en cada página,
  * Server Action y ruta de administración; el proxy es solo una primera barrera.
+ * Devuelve el instante (ms) en que vence la sesión.
  */
-export const verificarAdministrador = cache(async (): Promise<void> => {
+export const verificarAdministrador = cache(async (): Promise<number> => {
   // La validez depende de la hora actual: se evalúa siempre en tiempo de solicitud.
   await connection();
   const token = (await cookies()).get(COOKIE_SESION_ADMINISTRADOR)?.value;
-  if (!tokenAdministradorValido(token)) redirect(RUTA_INGRESO_ADMINISTRADOR);
+  if (!token || !tokenAdministradorValido(token)) redirect(RUTA_INGRESO_ADMINISTRADOR);
+  return vencimientoTokenAdministrador(token);
 });

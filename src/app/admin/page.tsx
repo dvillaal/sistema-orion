@@ -11,7 +11,12 @@ import { ListaPreguntas } from "./lista-preguntas";
 export default function PanelAdministrador() {
   return (
     <main>
-      <h1>Panel de administración</h1>
+      <div className="encabezado-seccion">
+        <h1>Panel de administración</h1>
+        <Link href="/admin/proyeccion" target="_blank">
+          Abrir vista de proyección
+        </Link>
+      </div>
       <Suspense fallback={<p className="suave">Cargando…</p>}>
         <ContenidoPanel />
       </Suspense>
@@ -20,7 +25,7 @@ export default function PanelAdministrador() {
 }
 
 async function ContenidoPanel() {
-  await verificarAdministrador();
+  const sesionVenceEn = await verificarAdministrador();
   const motor = motorServidor();
   const [grupos, preguntas, avances, cerradas] = await Promise.all([
     motor.listarGrupos(),
@@ -33,7 +38,7 @@ async function ContenidoPanel() {
   return (
     <>
       <FormularioPregunta />
-      <ActualizacionAutomatica />
+      <ActualizacionAutomatica sesionVenceEn={sesionVenceEn} />
       <ListaPreguntas preguntas={preguntas} avances={avances} resultados={resultados} />
       <FormularioGrupo />
       <section className="tarjeta">
