@@ -22,12 +22,13 @@ interface FilaPregunta {
   id: string;
   enunciado: string;
   estado: EstadoPregunta;
+  cerrada_en: string | null;
   opciones: { id: string; texto: string; orden: number; imagen_ruta: string | null }[];
   votos_habilitados_al_lanzar: { grupo_id: string; votos_habilitados: number }[];
 }
 
 const COLUMNAS_PREGUNTA =
-  "id, enunciado, estado, opciones (id, texto, orden, imagen_ruta), votos_habilitados_al_lanzar (grupo_id, votos_habilitados)";
+  "id, enunciado, estado, cerrada_en, opciones (id, texto, orden, imagen_ruta), votos_habilitados_al_lanzar (grupo_id, votos_habilitados)";
 
 const BUCKET_IMAGENES = "imagenes-opciones";
 
@@ -37,6 +38,8 @@ function aPreguntaGuardada(fila: FilaPregunta, urlPublica: (ruta: string) => str
     id: fila.id,
     enunciado: fila.enunciado,
     estado: fila.estado,
+    // Postgres la devuelve con su propio formato ("+00:00"); se normaliza a ISO 8601.
+    ...(fila.cerrada_en && { cerradaEn: new Date(fila.cerrada_en).toISOString() }),
     opciones: fila.opciones.map(({ imagen_ruta, ...o }) => ({
       ...o,
       ...(imagen_ruta && { imagen: { ruta: imagen_ruta, url: urlPublica(imagen_ruta) } }),
@@ -228,11 +231,11 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       return data === true;
     },
 
-    async cerrarPregunta(id) {
+    async cerrarPregunta(id, cerradaEn) {
       // El filtro por estado hace el cambio atómico; emitir_voto bloquea la pregunta mientras vota.
       const { data, error } = await db
         .from("preguntas")
-        .update({ estado: "cerrada", cerrada_en: new Date().toISOString() })
+        .update({ estado: "cerrada", cerrada_en: cerradaEn })
         .eq("id", id)
         .eq("estado", "abierta")
         .select("id");

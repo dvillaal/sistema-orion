@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { motorServidor } from "@/lib/motor-servidor";
 import { verificarAdministrador } from "@/lib/sesion-administrador";
-import { BotonImprimir } from "./boton-imprimir";
+import { BotonImprimir } from "@/app/componentes/boton-imprimir";
 
 export default function CodigosImprimibles() {
   return (

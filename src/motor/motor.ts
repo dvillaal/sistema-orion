@@ -94,6 +94,8 @@ export interface Motor {
 
 export interface OpcionesMotor {
   generarCodigo?: () => CodigoDePuesto;
+  /** Hora actual; las pruebas la fijan para comprobar la fecha de cierre. */
+  reloj?: () => Date;
 }
 
 /** Un grupo, con solo sus puestos vigentes (los invalidados no se muestran ni votan). */
@@ -144,6 +146,7 @@ const YA_VOTO = "Tu puesto ya votó en esta pregunta. El voto es definitivo.";
 
 export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {}): Motor {
   const generarCodigo = opciones.generarCodigo ?? generarCodigoDePuesto;
+  const reloj = opciones.reloj ?? (() => new Date());
 
   /** Códigos nuevos, que no usa ningún puesto (ni siquiera uno invalidado). */
   async function generarCodigosNuevos(cantidad: number): Promise<CodigoDePuesto[]> {
@@ -224,6 +227,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
       opciones,
       votosEmitidos: opciones.reduce((total, o) => total + o.votos, 0),
       votosHabilitados: pregunta.votosHabilitadosAlLanzar.reduce((total, g) => total + g.votosHabilitados, 0),
+      ...(pregunta.cerradaEn && { cerradaEn: pregunta.cerradaEn }),
     };
   }
 
@@ -423,7 +427,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
       const pregunta = await preguntaExistente(preguntaId);
       if (pregunta.estado === "cerrada") throw new ErrorDeDominio("La pregunta ya está cerrada.");
       if (pregunta.estado !== "abierta") throw new ErrorDeDominio("La pregunta no está abierta.");
-      if (!(await repositorio.cerrarPregunta(preguntaId))) {
+      if (!(await repositorio.cerrarPregunta(preguntaId, reloj().toISOString()))) {
         // Otro administrador la cerró al mismo tiempo.
         throw new ErrorDeDominio("La pregunta ya está cerrada.");
       }

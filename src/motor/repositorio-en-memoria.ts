@@ -151,11 +151,12 @@ export function crearRepositorioEnMemoria(): Repositorio {
       return new Set(votos.filter((v) => v.puestoId === puestoId).map((v) => v.preguntaId));
     },
 
-    async cerrarPregunta(id) {
+    async cerrarPregunta(id, cerradaEn) {
       await cederTurno();
       const pregunta = preguntas.find((p) => p.id === id);
       if (pregunta?.estado !== "abierta") return false;
       pregunta.estado = "cerrada";
+      pregunta.cerradaEn = cerradaEn;
       return true;
     },
 

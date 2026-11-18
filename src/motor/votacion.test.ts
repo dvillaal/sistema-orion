@@ -309,7 +309,21 @@ describe("resultados", () => {
       ],
       votosEmitidos: 1,
       votosHabilitados: 2,
+      cerradaEn: expect.any(String),
     });
+  });
+
+  it("registra la fecha y hora en que se cerró la pregunta, para el acta", async () => {
+    const motor = crearMotor(crearRepositorioEnMemoria(), {
+      reloj: () => new Date("2026-11-21T15:42:00.000Z"),
+    });
+    const acta = await motor.crearPregunta({ enunciado: "¿Aprobamos el acta?", opciones: ["Sí", "No"] });
+    await motor.lanzarPregunta(acta.id);
+
+    await motor.cerrarPregunta(acta.id);
+
+    expect((await motor.resultados(acta.id)).cerradaEn).toBe("2026-11-21T15:42:00.000Z");
+    expect((await motor.resultadosDePreguntasCerradas())[0].cerradaEn).toBe("2026-11-21T15:42:00.000Z");
   });
 
   it("un empate se muestra tal cual, sin declarar ganador", async () => {
@@ -325,7 +339,7 @@ describe("resultados", () => {
       ["No", 1],
     ]);
     expect(Object.keys(resultados).sort()).toEqual(
-      ["enunciado", "opciones", "preguntaId", "votosEmitidos", "votosHabilitados"].sort(),
+      ["cerradaEn", "enunciado", "opciones", "preguntaId", "votosEmitidos", "votosHabilitados"].sort(),
     );
   });
 

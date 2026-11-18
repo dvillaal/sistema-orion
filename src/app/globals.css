@@ -235,7 +235,44 @@ button.secundario {
   font-size: 0.85rem;
 }
 
+/* Resultados para el acta */
+.enlaces-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.acta {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.encabezado-acta {
+  border-bottom: 2px solid var(--borde);
+  padding-bottom: 0.6rem;
+}
+
+.pregunta-acta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  break-inside: avoid;
+}
+
+.pregunta-acta + .pregunta-acta {
+  border-top: 1px solid var(--borde);
+  padding-top: 1rem;
+}
+
 @media print {
+  /* Las barras son fondos: sin esto el navegador no las imprime ni las guarda en el PDF. */
+  .barra,
+  .barra > div {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
   :root {
     --fondo: #ffffff;
     --superficie: #ffffff;

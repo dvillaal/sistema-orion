@@ -14,9 +14,14 @@ export default function PanelAdministrador() {
     <main>
       <div className="encabezado-seccion">
         <h1>Panel de administración</h1>
-        <Link href="/admin/proyeccion" target="_blank">
-          Abrir vista de proyección
-        </Link>
+        <div className="enlaces-panel">
+          <Link href="/admin/proyeccion" target="_blank">
+            Abrir vista de proyección
+          </Link>
+          <Link href="/admin/resultados" target="_blank">
+            Resultados para el acta
+          </Link>
+        </div>
       </div>
       <Suspense fallback={<p className="suave">Cargando…</p>}>
         <ContenidoPanel />

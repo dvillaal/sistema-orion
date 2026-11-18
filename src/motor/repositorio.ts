@@ -29,6 +29,8 @@ export interface PreguntaGuardada {
   enunciado: string;
   estado: EstadoPregunta;
   opciones: OpcionGuardada[];
+  /** Fecha y hora del cierre en ISO 8601 (solo en las cerradas). */
+  cerradaEn?: string;
   /** Votos habilitados de cada grupo al momento de lanzar (vacío mientras es Borrador). */
   votosHabilitadosAlLanzar: { grupoId: string; votosHabilitados: number }[];
 }
@@ -104,7 +106,7 @@ export interface Repositorio {
   lanzarPregunta(id: string, votosHabilitadosAlLanzar: PreguntaGuardada["votosHabilitadosAlLanzar"]): Promise<boolean>;
   insertarPregunta(nueva: { enunciado: string; opciones: { texto: string; orden: number }[] }): Promise<PreguntaGuardada>;
   /** Pasa la pregunta de Abierta a Cerrada de forma atómica. Devuelve false si no estaba Abierta. */
-  cerrarPregunta(id: string): Promise<boolean>;
+  cerrarPregunta(id: string, cerradaEn: string): Promise<boolean>;
   /** Votos emitidos por cada grupo en la pregunta (grupoId → cantidad). No dice qué votaron. */
   votosEmitidosPorGrupo(preguntaId: string): Promise<Map<string, number>>;
   /** Guarda el archivo de imagen de una opción y devuelve su ruta en el almacenamiento. */

@@ -79,6 +79,8 @@ export interface Resultados extends VotosEmitidos {
   enunciado: string;
   /** En el orden de la pregunta, no ordenadas por votos. */
   opciones: (Opcion & { votos: number })[];
+  /** Fecha y hora del cierre, en formato ISO 8601 (UTC). Falta solo si no quedó registrada. */
+  cerradaEn?: string;
 }
 
 /**
