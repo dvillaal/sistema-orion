@@ -1,0 +1,31 @@
+import type { Resultados } from "@/motor/motor";
+
+/**
+ * Totales por opción en el orden de la pregunta. No resalta ganador ni resuelve empates:
+ * la asamblea interpreta los resultados según sus reglas.
+ */
+export function ResultadosPregunta({ resultados }: { resultados: Resultados }) {
+  const { opciones, votosEmitidos, votosHabilitados } = resultados;
+  return (
+    <div className="resultados">
+      <ul>
+        {opciones.map((opcion) => (
+          <li key={opcion.id}>
+            <div className="fila-resultado">
+              <span>{opcion.texto}</span>
+              <strong>
+                {opcion.votos} {opcion.votos === 1 ? "voto" : "votos"}
+              </strong>
+            </div>
+            <div className="barra" aria-hidden="true">
+              <div style={{ width: `${votosEmitidos ? (opcion.votos / votosEmitidos) * 100 : 0}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="suave">
+        {votosEmitidos} de {votosHabilitados} votos emitidos
+      </p>
+    </div>
+  );
+}

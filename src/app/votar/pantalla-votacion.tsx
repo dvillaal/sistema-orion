@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import type { Pregunta } from "@/motor/motor";
-import { consultarPendientes, ingresarVotante, votar, type VotanteVisible } from "./acciones";
+import type { Pregunta, Resultados } from "@/motor/motor";
+import { ResultadosPregunta } from "../componentes/resultados-pregunta";
+import { consultarVotacion, ingresarVotante, votar, type VotanteVisible } from "./acciones";
 
 const CLAVE_CODIGO = "orion.codigoDePuesto";
 const INTERVALO_MS = 2500;
@@ -139,14 +140,18 @@ function FormularioCodigo({
 
 function SesionVotante({ votante, alSalir }: { votante: VotanteVisible; alSalir: (motivo?: Aviso) => void }) {
   const [pendientes, setPendientes] = useState<Pregunta[] | null>(null);
+  const [resultados, setResultados] = useState<Resultados[]>([]);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [sinConexion, setSinConexion] = useState(false);
 
   const actualizar = useCallback(async () => {
     try {
-      const r = await consultarPendientes(votante.codigo);
+      const r = await consultarVotacion(votante.codigo);
       setSinConexion(false);
-      if (r.ok) setPendientes(r.preguntas);
+      if (r.ok) {
+        setPendientes(r.preguntas);
+        setResultados(r.resultados);
+      }
       // El código dejó de ser válido (por ejemplo, fue invalidado).
       else alSalir({ tipo: "error", texto: r.error });
     } catch {
@@ -196,6 +201,18 @@ function SesionVotante({ votante, alSalir }: { votante: VotanteVisible; alSalir:
             }}
           />
         ))
+      )}
+
+      {resultados.length > 0 && (
+        <section className="tarjeta">
+          <h2>Resultados</h2>
+          {resultados.map((r) => (
+            <div key={r.preguntaId} className="resultado-votante">
+              <h3>{r.enunciado}</h3>
+              <ResultadosPregunta resultados={r} />
+            </div>
+          ))}
+        </section>
       )}
     </>
   );

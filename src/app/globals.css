@@ -340,3 +340,44 @@ textarea {
   color: var(--acento-texto);
   text-decoration: none;
 }
+
+/* Avance y resultados */
+.avance p {
+  margin: 0.2rem 0;
+}
+
+.resultados ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.fila-resultado {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.barra {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--borde);
+  overflow: hidden;
+}
+
+.barra > div {
+  height: 100%;
+  background: var(--acento);
+}
+
+.resultado-votante + .resultado-votante {
+  border-top: 1px solid var(--borde);
+  padding-top: 0.75rem;
+}
+
+.resultado-votante h3 {
+  font-size: 1.05rem;
+  margin-bottom: 0.4rem;
+}

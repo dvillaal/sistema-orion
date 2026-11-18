@@ -197,3 +197,144 @@ describe("reglas al votar", () => {
     );
   });
 });
+
+describe("avance de una pregunta abierta", () => {
+  it("cuenta votos emitidos frente a votos habilitados y lista los grupos con votos pendientes", async () => {
+    const { motor, acta, si } = await asambleaConActa();
+    await motor.registrarGrupo({ nombre: "Lobos", votosHabilitados: 1 });
+    const sede = await motor.crearPregunta({ enunciado: "¿Sede?", opciones: ["Bogotá", "Cali"] });
+    await motor.lanzarPregunta(sede.id);
+
+    expect(await motor.avance(acta.id)).toEqual({
+      votosEmitidos: 0,
+      votosHabilitados: 2,
+      gruposPendientes: [{ nombre: "Halcones", votosPendientes: 2 }],
+    });
+
+    await motor.emitirVoto({ codigo: "HAL-111", preguntaId: acta.id, opcionId: si.id });
+    await motor.emitirVoto({ codigo: "LOB-111", preguntaId: sede.id, opcionId: sede.opciones[1].id });
+
+    expect(await motor.avance(acta.id)).toEqual({
+      votosEmitidos: 1,
+      votosHabilitados: 2,
+      gruposPendientes: [{ nombre: "Halcones", votosPendientes: 1 }],
+    });
+    expect(await motor.avance(sede.id)).toEqual({
+      votosEmitidos: 1,
+      votosHabilitados: 3,
+      gruposPendientes: [{ nombre: "Halcones", votosPendientes: 2 }],
+    });
+  });
+
+  it("da el avance de todas las preguntas abiertas, y solo de ellas", async () => {
+    const { motor, acta, si } = await asambleaConActa();
+    const sede = await motor.crearPregunta({ enunciado: "¿Sede?", opciones: ["Bogotá", "Cali"] });
+    await motor.lanzarPregunta(sede.id);
+    await motor.cerrarPregunta(sede.id);
+    await motor.crearPregunta({ enunciado: "¿Fecha?", opciones: ["Marzo", "Abril"] });
+    await motor.emitirVoto({ codigo: "HAL-222", preguntaId: acta.id, opcionId: si.id });
+
+    const avances = await motor.avanceDePreguntasAbiertas();
+
+    expect([...avances.keys()]).toEqual([acta.id]);
+    expect(avances.get(acta.id)).toEqual({
+      votosEmitidos: 1,
+      votosHabilitados: 2,
+      gruposPendientes: [{ nombre: "Halcones", votosPendientes: 1 }],
+    });
+  });
+
+  it("no hay avance de una pregunta en Borrador", async () => {
+    const { motor, acta } = await asambleaConActa({ lanzar: false });
+
+    await expect(motor.avance(acta.id)).rejects.toThrow(ErrorDeDominio);
+  });
+});
+
+describe("cerrar preguntas", () => {
+  it("cerrar una pregunta abierta la deja Cerrada y ya no está pendiente para nadie", async () => {
+    const { motor, acta } = await asambleaConActa();
+
+    await motor.cerrarPregunta(acta.id);
+
+    expect((await motor.listarPreguntas())[0].estado).toBe("cerrada");
+    expect(await motor.preguntasPendientes("HAL-111")).toEqual([]);
+  });
+
+  it("votar en una pregunta cerrada falla con un mensaje claro", async () => {
+    const { motor, acta, si } = await asambleaConActa();
+    await motor.cerrarPregunta(acta.id);
+
+    await expect(motor.emitirVoto({ codigo: "HAL-111", preguntaId: acta.id, opcionId: si.id })).rejects.toThrow(
+      /ya se cerró/,
+    );
+  });
+
+  it("cerrar es irreversible: no se vuelve a cerrar ni a lanzar", async () => {
+    const { motor, acta } = await asambleaConActa();
+    await motor.cerrarPregunta(acta.id);
+
+    await expect(motor.cerrarPregunta(acta.id)).rejects.toThrow(ErrorDeDominio);
+    await expect(motor.lanzarPregunta(acta.id)).rejects.toThrow(ErrorDeDominio);
+    expect((await motor.listarPreguntas())[0].estado).toBe("cerrada");
+  });
+
+  it("no se puede cerrar una pregunta en Borrador", async () => {
+    const { motor, acta } = await asambleaConActa({ lanzar: false });
+
+    await expect(motor.cerrarPregunta(acta.id)).rejects.toThrow(/no está abierta/);
+  });
+});
+
+describe("resultados", () => {
+  it("no hay resultados mientras la pregunta está abierta", async () => {
+    const { motor, acta, si } = await asambleaConActa();
+    await motor.emitirVoto({ codigo: "HAL-111", preguntaId: acta.id, opcionId: si.id });
+
+    await expect(motor.resultados(acta.id)).rejects.toThrow(ErrorDeDominio);
+    expect(await motor.resultadosDePreguntasCerradas()).toEqual([]);
+  });
+
+  it("al cerrar muestra los totales por opción y los votos emitidos frente a los habilitados", async () => {
+    const { motor, acta, si } = await asambleaConActa();
+    await motor.emitirVoto({ codigo: "HAL-111", preguntaId: acta.id, opcionId: si.id });
+    await motor.cerrarPregunta(acta.id);
+
+    expect(await motor.resultados(acta.id)).toEqual({
+      preguntaId: acta.id,
+      enunciado: "¿Aprobamos el acta?",
+      opciones: [
+        { id: si.id, texto: "Sí", votos: 1 },
+        { id: acta.opciones[1].id, texto: "No", votos: 0 },
+      ],
+      votosEmitidos: 1,
+      votosHabilitados: 2,
+    });
+  });
+
+  it("un empate se muestra tal cual, sin declarar ganador", async () => {
+    const { motor, acta, si, no } = await asambleaConActa();
+    await motor.emitirVoto({ codigo: "HAL-111", preguntaId: acta.id, opcionId: si.id });
+    await motor.emitirVoto({ codigo: "HAL-222", preguntaId: acta.id, opcionId: no.id });
+    await motor.cerrarPregunta(acta.id);
+
+    const resultados = await motor.resultados(acta.id);
+
+    expect(resultados.opciones.map((o) => [o.texto, o.votos])).toEqual([
+      ["Sí", 1],
+      ["No", 1],
+    ]);
+    expect(Object.keys(resultados).sort()).toEqual(
+      ["enunciado", "opciones", "preguntaId", "votosEmitidos", "votosHabilitados"].sort(),
+    );
+  });
+
+  it("lista los resultados solo de las preguntas cerradas", async () => {
+    const { motor } = await asambleaConActa();
+    const sede = await motor.crearPregunta({ enunciado: "¿Sede?", opciones: ["Bogotá", "Cali"] });
+    await motor.lanzarPregunta(sede.id);
+    await motor.cerrarPregunta(sede.id);
+
+    expect((await motor.resultadosDePreguntasCerradas()).map((r) => r.preguntaId)).toEqual([sede.id]);
+  });
+});

@@ -1,5 +1,7 @@
 import { generarCodigoDePuesto, normalizarCodigoDePuesto } from "./codigo-de-puesto";
 import type {
+  Avance,
+  Resultados,
   CodigoDePuesto,
   DatosNuevaPregunta,
   DatosNuevoGrupo,
@@ -17,6 +19,8 @@ import {
 } from "./repositorio";
 
 export type {
+  Avance,
+  Resultados,
   CodigoDePuesto,
   DatosNuevaPregunta,
   DatosNuevoGrupo,
@@ -40,6 +44,16 @@ export interface Motor {
   crearPregunta(datos: DatosNuevaPregunta): Promise<Pregunta>;
   /** Abre la pregunta y fija los votos habilitados que tiene cada grupo en este momento. */
   lanzarPregunta(preguntaId: string): Promise<void>;
+  /** Cierra una pregunta abierta. Es irreversible: una pregunta cerrada no se reabre. */
+  cerrarPregunta(preguntaId: string): Promise<void>;
+  /** Votos emitidos frente a votos habilitados de una pregunta abierta, y grupos que faltan. */
+  avance(preguntaId: string): Promise<Avance>;
+  /** Avance de cada pregunta abierta (preguntaId → avance), para el panel. */
+  avanceDePreguntasAbiertas(): Promise<Map<string, Avance>>;
+  /** Resultados de una pregunta. Solo existen cuando está Cerrada. */
+  resultados(preguntaId: string): Promise<Resultados>;
+  /** Resultados de todas las preguntas cerradas, en el orden en que se crearon. */
+  resultadosDePreguntasCerradas(): Promise<Resultados[]>;
   /** Identifica al votante por su código de puesto (acepta minúsculas, espacios o sin guion). */
   ingresar(codigoEscrito: string): Promise<Votante>;
   /** Preguntas abiertas en las que el puesto todavía puede votar. */
@@ -86,6 +100,49 @@ const YA_VOTO = "Tu puesto ya votó en esta pregunta. El voto es definitivo.";
 
 export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {}): Motor {
   const generarCodigo = opciones.generarCodigo ?? generarCodigoDePuesto;
+
+  async function preguntaExistente(preguntaId: string): Promise<PreguntaGuardada> {
+    const pregunta = await repositorio.obtenerPregunta(preguntaId);
+    if (!pregunta) throw new ErrorDeDominio("La pregunta no existe.");
+    return pregunta;
+  }
+
+  /** Avance contra los votos habilitados fijados al lanzar; los nombres vienen de los grupos actuales. */
+  async function calcularAvance(pregunta: PreguntaGuardada, nombres: Map<string, string>): Promise<Avance> {
+    const emitidosPorGrupo = await repositorio.votosEmitidosPorGrupo(pregunta.id);
+    let votosEmitidos = 0;
+    let votosHabilitados = 0;
+    const gruposPendientes: Avance["gruposPendientes"] = [];
+    for (const { grupoId, votosHabilitados: habilitados } of pregunta.votosHabilitadosAlLanzar) {
+      const emitidos = emitidosPorGrupo.get(grupoId) ?? 0;
+      votosEmitidos += emitidos;
+      votosHabilitados += habilitados;
+      if (emitidos < habilitados) {
+        gruposPendientes.push({
+          nombre: nombres.get(grupoId) ?? "Grupo eliminado",
+          votosPendientes: habilitados - emitidos,
+        });
+      }
+    }
+    gruposPendientes.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    return { votosEmitidos, votosHabilitados, gruposPendientes };
+  }
+
+  async function nombresDeGrupos(): Promise<Map<string, string>> {
+    return new Map((await repositorio.listarGrupos()).map((g) => [g.id, g.nombre]));
+  }
+
+  async function calcularResultados(pregunta: PreguntaGuardada): Promise<Resultados> {
+    const porOpcion = await repositorio.votosPorOpcion(pregunta.id);
+    const opciones = aPregunta(pregunta).opciones.map((o) => ({ ...o, votos: porOpcion.get(o.id) ?? 0 }));
+    return {
+      preguntaId: pregunta.id,
+      enunciado: pregunta.enunciado,
+      opciones,
+      votosEmitidos: opciones.reduce((total, o) => total + o.votos, 0),
+      votosHabilitados: pregunta.votosHabilitadosAlLanzar.reduce((total, g) => total + g.votosHabilitados, 0),
+    };
+  }
 
   async function ingresar(codigoEscrito: string): Promise<Votante> {
     const codigo = normalizarCodigoDePuesto(codigoEscrito);
@@ -170,8 +227,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
     },
 
     async lanzarPregunta(preguntaId) {
-      const pregunta = await repositorio.obtenerPregunta(preguntaId);
-      if (!pregunta) throw new ErrorDeDominio("La pregunta no existe.");
+      const pregunta = await preguntaExistente(preguntaId);
       if (pregunta.estado !== "borrador") {
         throw new ErrorDeDominio("Solo se puede lanzar una pregunta en Borrador.");
       }
@@ -187,6 +243,44 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
         // Otro administrador la lanzó al mismo tiempo.
         throw new ErrorDeDominio("Solo se puede lanzar una pregunta en Borrador.");
       }
+    },
+
+    async cerrarPregunta(preguntaId) {
+      const pregunta = await preguntaExistente(preguntaId);
+      if (pregunta.estado === "cerrada") throw new ErrorDeDominio("La pregunta ya está cerrada.");
+      if (pregunta.estado !== "abierta") throw new ErrorDeDominio("La pregunta no está abierta.");
+      if (!(await repositorio.cerrarPregunta(preguntaId))) {
+        // Otro administrador la cerró al mismo tiempo.
+        throw new ErrorDeDominio("La pregunta ya está cerrada.");
+      }
+    },
+
+    async avance(preguntaId) {
+      const pregunta = await preguntaExistente(preguntaId);
+      if (pregunta.estado !== "abierta") throw new ErrorDeDominio("La pregunta no está abierta.");
+
+      return calcularAvance(pregunta, await nombresDeGrupos());
+    },
+
+    async avanceDePreguntasAbiertas() {
+      const [preguntas, nombres] = await Promise.all([repositorio.listarPreguntas(), nombresDeGrupos()]);
+      const abiertas = preguntas.filter((p) => p.estado === "abierta");
+      return new Map(
+        await Promise.all(abiertas.map(async (p) => [p.id, await calcularAvance(p, nombres)] as const)),
+      );
+    },
+
+    async resultados(preguntaId) {
+      const pregunta = await preguntaExistente(preguntaId);
+      if (pregunta.estado !== "cerrada") {
+        throw new ErrorDeDominio("Los resultados se muestran cuando la pregunta se cierra.");
+      }
+      return calcularResultados(pregunta);
+    },
+
+    async resultadosDePreguntasCerradas() {
+      const cerradas = (await repositorio.listarPreguntas()).filter((p) => p.estado === "cerrada");
+      return Promise.all(cerradas.map(calcularResultados));
     },
 
     ingresar,
@@ -206,8 +300,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
 
     async emitirVoto({ codigo, preguntaId, opcionId }) {
       const votante = await ingresar(codigo);
-      const pregunta = await repositorio.obtenerPregunta(preguntaId);
-      if (!pregunta) throw new ErrorDeDominio("La pregunta no existe.");
+      const pregunta = await preguntaExistente(preguntaId);
       if (pregunta.estado === "cerrada") throw new ErrorDeDominio("Esta pregunta ya se cerró; tu voto no se registró.");
       if (pregunta.estado !== "abierta") throw new ErrorDeDominio("Esta pregunta todavía no está abierta.");
       if (!pregunta.opciones.some((o) => o.id === opcionId)) {

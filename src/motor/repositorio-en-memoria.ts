@@ -88,6 +88,30 @@ export function crearRepositorioEnMemoria(): Repositorio {
       return new Set(votos.filter((v) => v.puestoId === puestoId).map((v) => v.preguntaId));
     },
 
+    async cerrarPregunta(id) {
+      await Promise.resolve();
+      const pregunta = preguntas.find((p) => p.id === id);
+      if (pregunta?.estado !== "abierta") return false;
+      pregunta.estado = "cerrada";
+      return true;
+    },
+
+    async votosEmitidosPorGrupo(preguntaId) {
+      const conteo = new Map<string, number>();
+      for (const v of votos.filter((v) => v.preguntaId === preguntaId)) {
+        conteo.set(v.grupoId, (conteo.get(v.grupoId) ?? 0) + 1);
+      }
+      return conteo;
+    },
+
+    async votosPorOpcion(preguntaId) {
+      const conteo = new Map<string, number>();
+      for (const v of votos.filter((v) => v.preguntaId === preguntaId)) {
+        conteo.set(v.opcionId, (conteo.get(v.opcionId) ?? 0) + 1);
+      }
+      return conteo;
+    },
+
     async insertarVoto(voto) {
       await Promise.resolve();
       // Todo lo que sigue es síncrono, así que es atómico como la función emitir_voto de la base.

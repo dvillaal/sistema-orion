@@ -67,6 +67,17 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
     return db.from("preguntas").select(COLUMNAS_PREGUNTA).order("creada_en");
   }
 
+  /** Cuenta los votos de una pregunta agrupados por una sola columna (nunca por puesto). */
+  async function contarVotos(preguntaId: string, columna: "grupo_id" | "opcion_id") {
+    const { data, error } = await db.from("votos").select(columna).eq("pregunta_id", preguntaId);
+    if (error) throw new Error(`No se pudieron contar los votos: ${error.message}`);
+    const conteo = new Map<string, number>();
+    for (const fila of data as Record<string, string>[]) {
+      conteo.set(fila[columna], (conteo.get(fila[columna]) ?? 0) + 1);
+    }
+    return conteo;
+  }
+
   async function obtenerPregunta(id: string) {
     const { data, error } = await consultarPreguntas().eq("id", id).maybeSingle<FilaPregunta>();
     if (error) throw new Error(`No se pudo leer la pregunta: ${error.message}`);
@@ -148,6 +159,26 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       });
       if (error) throw new Error(`No se pudo lanzar la pregunta: ${error.message}`);
       return data === true;
+    },
+
+    async cerrarPregunta(id) {
+      // El filtro por estado hace el cambio atómico; emitir_voto bloquea la pregunta mientras vota.
+      const { data, error } = await db
+        .from("preguntas")
+        .update({ estado: "cerrada", cerrada_en: new Date().toISOString() })
+        .eq("id", id)
+        .eq("estado", "abierta")
+        .select("id");
+      if (error) throw new Error(`No se pudo cerrar la pregunta: ${error.message}`);
+      return data.length === 1;
+    },
+
+    async votosEmitidosPorGrupo(preguntaId) {
+      return contarVotos(preguntaId, "grupo_id");
+    },
+
+    async votosPorOpcion(preguntaId) {
+      return contarVotos(preguntaId, "opcion_id");
     },
 
     async preguntasVotadasPorPuesto(puestoId) {

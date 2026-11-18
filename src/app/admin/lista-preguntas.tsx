@@ -1,4 +1,6 @@
-import type { EstadoPregunta, Pregunta } from "@/motor/motor";
+import type { Avance, EstadoPregunta, Pregunta, Resultados } from "@/motor/motor";
+import { ResultadosPregunta } from "../componentes/resultados-pregunta";
+import { BotonCerrar } from "./boton-cerrar";
 import { BotonLanzar } from "./boton-lanzar";
 
 const ETIQUETA_ESTADO: Record<EstadoPregunta, string> = {
@@ -7,7 +9,17 @@ const ETIQUETA_ESTADO: Record<EstadoPregunta, string> = {
   cerrada: "Cerrada",
 };
 
-export function ListaPreguntas({ preguntas }: { preguntas: Pregunta[] }) {
+export function ListaPreguntas({
+  preguntas,
+  avances,
+  resultados,
+}: {
+  preguntas: Pregunta[];
+  /** Avance de cada pregunta abierta, por id. */
+  avances: Map<string, Avance>;
+  /** Resultados de cada pregunta cerrada, por id. */
+  resultados: Map<string, Resultados>;
+}) {
   return (
     <section className="tarjeta">
       <h2>Preguntas</h2>
@@ -15,22 +27,57 @@ export function ListaPreguntas({ preguntas }: { preguntas: Pregunta[] }) {
         <p className="suave">Todavía no hay preguntas.</p>
       ) : (
         <ol className="lista-preguntas">
-          {preguntas.map((pregunta) => (
-            <li key={pregunta.id}>
-              <div className="encabezado-seccion">
-                <strong>{pregunta.enunciado}</strong>
-                <span className={`estado estado-${pregunta.estado}`}>{ETIQUETA_ESTADO[pregunta.estado]}</span>
-              </div>
-              <ul className="opciones-resumen">
-                {pregunta.opciones.map((opcion) => (
-                  <li key={opcion.id}>{opcion.texto}</li>
-                ))}
-              </ul>
-              {pregunta.estado === "borrador" && <BotonLanzar preguntaId={pregunta.id} />}
-            </li>
-          ))}
+          {preguntas.map((pregunta) => {
+            const avance = avances.get(pregunta.id);
+            const resultado = resultados.get(pregunta.id);
+            return (
+              <li key={pregunta.id}>
+                <div className="encabezado-seccion">
+                  <strong>{pregunta.enunciado}</strong>
+                  <span className={`estado estado-${pregunta.estado}`}>{ETIQUETA_ESTADO[pregunta.estado]}</span>
+                </div>
+
+                {resultado ? (
+                  <ResultadosPregunta resultados={resultado} />
+                ) : (
+                  <ul className="opciones-resumen">
+                    {pregunta.opciones.map((opcion) => (
+                      <li key={opcion.id}>{opcion.texto}</li>
+                    ))}
+                  </ul>
+                )}
+
+                {avance && <AvancePregunta avance={avance} />}
+                {pregunta.estado === "borrador" && <BotonLanzar preguntaId={pregunta.id} />}
+                {pregunta.estado === "abierta" && <BotonCerrar preguntaId={pregunta.id} />}
+              </li>
+            );
+          })}
         </ol>
       )}
     </section>
+  );
+}
+
+function AvancePregunta({ avance }: { avance: Avance }) {
+  return (
+    <div className="avance">
+      <p>
+        <strong>
+          {avance.votosEmitidos} de {avance.votosHabilitados}
+        </strong>{" "}
+        votos emitidos
+      </p>
+      {avance.gruposPendientes.length === 0 ? (
+        <p className="exito">Todos los grupos votaron.</p>
+      ) : (
+        <p className="suave">
+          Faltan:{" "}
+          {avance.gruposPendientes
+            .map((g) => `${g.nombre} (${g.votosPendientes})`)
+            .join(", ")}
+        </p>
+      )}
+    </div>
   );
 }

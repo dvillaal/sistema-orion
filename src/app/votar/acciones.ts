@@ -1,6 +1,6 @@
 "use server";
 
-import { ErrorDeDominio, type Pregunta } from "@/motor/motor";
+import { ErrorDeDominio, type Pregunta, type Resultados } from "@/motor/motor";
 import { motorServidor } from "@/lib/motor-servidor";
 
 /**
@@ -28,8 +28,18 @@ export async function ingresarVotante(codigo: string): Promise<Resultado<{ votan
   });
 }
 
-export async function consultarPendientes(codigo: string): Promise<Resultado<{ preguntas: Pregunta[] }>> {
-  return conErroresDeDominio(async () => ({ preguntas: await motorServidor().preguntasPendientes(codigo) }));
+/** Preguntas que el puesto puede votar, y resultados de las preguntas ya cerradas. */
+export async function consultarVotacion(
+  codigo: string,
+): Promise<Resultado<{ preguntas: Pregunta[]; resultados: Resultados[] }>> {
+  return conErroresDeDominio(async () => {
+    const motor = motorServidor();
+    const [preguntas, resultados] = await Promise.all([
+      motor.preguntasPendientes(codigo),
+      motor.resultadosDePreguntasCerradas(),
+    ]);
+    return { preguntas, resultados };
+  });
 }
 
 export async function votar(voto: {

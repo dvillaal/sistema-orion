@@ -5,6 +5,7 @@ import { verificarAdministrador } from "@/lib/sesion-administrador";
 import { salirAdministrador } from "./acciones";
 import { FormularioGrupo } from "./formulario-grupo";
 import { FormularioPregunta } from "./formulario-pregunta";
+import { ActualizacionAutomatica } from "./actualizacion-automatica";
 import { ListaPreguntas } from "./lista-preguntas";
 
 export default function PanelAdministrador() {
@@ -21,12 +22,19 @@ export default function PanelAdministrador() {
 async function ContenidoPanel() {
   await verificarAdministrador();
   const motor = motorServidor();
-  const [grupos, preguntas] = await Promise.all([motor.listarGrupos(), motor.listarPreguntas()]);
+  const [grupos, preguntas, avances, cerradas] = await Promise.all([
+    motor.listarGrupos(),
+    motor.listarPreguntas(),
+    motor.avanceDePreguntasAbiertas(),
+    motor.resultadosDePreguntasCerradas(),
+  ]);
+  const resultados = new Map(cerradas.map((r) => [r.preguntaId, r]));
 
   return (
     <>
       <FormularioPregunta />
-      <ListaPreguntas preguntas={preguntas} />
+      <ActualizacionAutomatica />
+      <ListaPreguntas preguntas={preguntas} avances={avances} resultados={resultados} />
       <FormularioGrupo />
       <section className="tarjeta">
         <div className="encabezado-seccion">

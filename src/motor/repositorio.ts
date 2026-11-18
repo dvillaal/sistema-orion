@@ -70,6 +70,12 @@ export interface Repositorio {
    */
   lanzarPregunta(id: string, votosHabilitadosAlLanzar: PreguntaGuardada["votosHabilitadosAlLanzar"]): Promise<boolean>;
   insertarPregunta(nueva: { enunciado: string; opciones: { texto: string; orden: number }[] }): Promise<PreguntaGuardada>;
+  /** Pasa la pregunta de Abierta a Cerrada de forma atómica. Devuelve false si no estaba Abierta. */
+  cerrarPregunta(id: string): Promise<boolean>;
+  /** Votos emitidos por cada grupo en la pregunta (grupoId → cantidad). No dice qué votaron. */
+  votosEmitidosPorGrupo(preguntaId: string): Promise<Map<string, number>>;
+  /** Votos recibidos por cada opción de la pregunta (opcionId → cantidad). */
+  votosPorOpcion(preguntaId: string): Promise<Map<string, number>>;
   /** Preguntas en las que el puesto ya votó. Nunca expone qué opción eligió. */
   preguntasVotadasPorPuesto(puestoId: string): Promise<Set<string>>;
   /**

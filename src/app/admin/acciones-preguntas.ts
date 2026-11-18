@@ -36,20 +36,29 @@ export async function crearPregunta(
   }
 }
 
-export type EstadoLanzamiento = { error?: string };
+/** Resultado de una acción sobre una pregunta existente (lanzar o cerrar). */
+export type EstadoAccionPregunta = { error?: string };
 
-export async function lanzarPregunta(
-  _estado: EstadoLanzamiento,
+async function accionSobrePregunta(
   datos: FormData,
-): Promise<EstadoLanzamiento> {
+  accion: (preguntaId: string) => Promise<void>,
+): Promise<EstadoAccionPregunta> {
   await verificarAdministrador();
 
   try {
-    await motorServidor().lanzarPregunta(String(datos.get("preguntaId") ?? ""));
+    await accion(String(datos.get("preguntaId") ?? ""));
     refresh();
     return {};
   } catch (error) {
     if (error instanceof ErrorDeDominio) return { error: error.message };
     throw error;
   }
+}
+
+export async function lanzarPregunta(_estado: EstadoAccionPregunta, datos: FormData) {
+  return accionSobrePregunta(datos, (id) => motorServidor().lanzarPregunta(id));
+}
+
+export async function cerrarPregunta(_estado: EstadoAccionPregunta, datos: FormData) {
+  return accionSobrePregunta(datos, (id) => motorServidor().cerrarPregunta(id));
 }

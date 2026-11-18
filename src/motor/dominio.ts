@@ -51,3 +51,21 @@ export interface Votante {
   puesto: { id: string; numero: number };
   grupo: { id: string; nombre: string };
 }
+
+/** Cómo va una pregunta abierta. Nunca dice qué se votó. */
+export interface Avance {
+  votosEmitidos: number;
+  /** Suma de los votos habilitados fijados al lanzar. */
+  votosHabilitados: number;
+  gruposPendientes: { nombre: string; votosPendientes: number }[];
+}
+
+/** Resultados de una pregunta cerrada: totales por opción, sin declarar ganador. */
+export interface Resultados {
+  preguntaId: string;
+  enunciado: string;
+  /** En el orden de la pregunta, no ordenadas por votos. */
+  opciones: { id: string; texto: string; votos: number }[];
+  votosEmitidos: number;
+  votosHabilitados: number;
+}
