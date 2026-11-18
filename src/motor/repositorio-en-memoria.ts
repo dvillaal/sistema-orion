@@ -10,10 +10,19 @@ import {
  * Repositorio en memoria para las pruebas. Imita las restricciones de unicidad
  * de la base de datos (nombre de grupo sin distinguir mayúsculas y código de puesto).
  */
+/**
+ * Cede el turno al event loop, como haría una consulta real a la base. Así las pruebas de
+ * operaciones simultáneas (dos votos, dos lanzamientos) ejercitan las guardas atómicas.
+ */
+function cederTurno(): Promise<void> {
+  return Promise.resolve();
+}
+
 export function crearRepositorioEnMemoria(): Repositorio {
   const grupos: GrupoGuardado[] = [];
   const preguntas: PreguntaGuardada[] = [];
   const votos: { puestoId: string; grupoId: string; preguntaId: string; opcionId: string }[] = [];
+  const imagenes = new Map<string, Uint8Array>();
 
   return {
     async listarGrupos() {
@@ -27,7 +36,7 @@ export function crearRepositorioEnMemoria(): Repositorio {
     async insertarGrupo({ nombre, votosHabilitados, puestos }) {
       // Cede el turno como lo haría una consulta real, para que las pruebas
       // puedan simular registros simultáneos.
-      await Promise.resolve();
+      await cederTurno();
       if (grupos.some((g) => g.nombre.toLowerCase() === nombre.toLowerCase())) {
         throw new ConflictoDeUnicidad("nombre");
       }
@@ -64,7 +73,7 @@ export function crearRepositorioEnMemoria(): Repositorio {
     },
 
     async lanzarPregunta(id, votosHabilitadosAlLanzar) {
-      await Promise.resolve();
+      await cederTurno();
       const pregunta = preguntas.find((p) => p.id === id);
       if (!pregunta || pregunta.estado !== "borrador") return false;
       pregunta.estado = "abierta";
@@ -89,7 +98,7 @@ export function crearRepositorioEnMemoria(): Repositorio {
     },
 
     async cerrarPregunta(id) {
-      await Promise.resolve();
+      await cederTurno();
       const pregunta = preguntas.find((p) => p.id === id);
       if (pregunta?.estado !== "abierta") return false;
       pregunta.estado = "cerrada";
@@ -104,6 +113,25 @@ export function crearRepositorioEnMemoria(): Repositorio {
       return conteo;
     },
 
+    async subirImagen({ preguntaId, opcionId, contenido }) {
+      const ruta = `${preguntaId}/${opcionId}-${crypto.randomUUID()}`;
+      imagenes.set(ruta, contenido);
+      return ruta;
+    },
+
+    async borrarImagen(ruta) {
+      imagenes.delete(ruta);
+    },
+
+    async asignarImagenDeOpcion({ preguntaId, opcionId, ruta }) {
+      await cederTurno();
+      const pregunta = preguntas.find((p) => p.id === preguntaId);
+      const opcion = pregunta?.opciones.find((o) => o.id === opcionId);
+      if (pregunta?.estado !== "borrador" || !opcion) return false;
+      opcion.imagen = ruta ? { ruta, url: `memoria://${ruta}` } : undefined;
+      return true;
+    },
+
     async votosPorOpcion(preguntaId) {
       const conteo = new Map<string, number>();
       for (const v of votos.filter((v) => v.preguntaId === preguntaId)) {
@@ -113,7 +141,7 @@ export function crearRepositorioEnMemoria(): Repositorio {
     },
 
     async insertarVoto(voto) {
-      await Promise.resolve();
+      await cederTurno();
       // Todo lo que sigue es síncrono, así que es atómico como la función emitir_voto de la base.
       const pregunta = preguntas.find((p) => p.id === voto.preguntaId);
       if (pregunta?.estado !== "abierta") return "pregunta_no_abierta";

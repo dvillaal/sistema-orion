@@ -62,3 +62,32 @@ export async function lanzarPregunta(_estado: EstadoAccionPregunta, datos: FormD
 export async function cerrarPregunta(_estado: EstadoAccionPregunta, datos: FormData) {
   return accionSobrePregunta(datos, (id) => motorServidor().cerrarPregunta(id));
 }
+
+/** Adjunta o cambia la imagen de una opción (campo "imagen"), o la quita (campo "quitar"). */
+export async function cambiarImagenDeOpcion(
+  _estado: EstadoAccionPregunta,
+  datos: FormData,
+): Promise<EstadoAccionPregunta> {
+  await verificarAdministrador();
+
+  const archivo = datos.get("imagen");
+  const quitar = datos.get("quitar") === "1";
+
+  try {
+    await motorServidor().cambiarImagenDeOpcion({
+      preguntaId: String(datos.get("preguntaId") ?? ""),
+      opcionId: String(datos.get("opcionId") ?? ""),
+      // Sin archivo elegido llega una imagen vacía, y el motor pide elegir uno.
+      imagen: quitar
+        ? null
+        : archivo instanceof File
+          ? { contenido: new Uint8Array(await archivo.arrayBuffer()), tipo: archivo.type }
+          : { contenido: new Uint8Array(0), tipo: "" },
+    });
+    refresh();
+    return {};
+  } catch (error) {
+    if (error instanceof ErrorDeDominio) return { error: error.message };
+    throw error;
+  }
+}

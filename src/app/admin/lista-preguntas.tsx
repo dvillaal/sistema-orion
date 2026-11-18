@@ -1,8 +1,10 @@
 import type { Avance, EstadoPregunta, Pregunta, Resultados } from "@/motor/motor";
+import { ImagenOpcion } from "../componentes/imagen-opcion";
 import { ResultadosPregunta } from "../componentes/resultados-pregunta";
 import { TextoVotosEmitidos } from "../componentes/texto-votos-emitidos";
 import { BotonCerrar } from "./boton-cerrar";
 import { BotonLanzar } from "./boton-lanzar";
+import { EditorImagenOpcion } from "./editor-imagen-opcion";
 
 const ETIQUETA_ESTADO: Record<EstadoPregunta, string> = {
   borrador: "Borrador",
@@ -43,7 +45,18 @@ export function ListaPreguntas({
                 ) : (
                   <ul className="opciones-resumen">
                     {pregunta.opciones.map((opcion) => (
-                      <li key={opcion.id}>{opcion.texto}</li>
+                      <li key={opcion.id}>
+                        {pregunta.estado === "borrador" ? (
+                          <EditorImagenOpcion preguntaId={pregunta.id} opcion={opcion} />
+                        ) : (
+                          <>
+                            {opcion.texto}
+                            {opcion.imagen && (
+                              <ImagenOpcion src={opcion.imagen} className="miniatura" />
+                            )}
+                          </>
+                        )}
+                      </li>
                     ))}
                   </ul>
                 )}

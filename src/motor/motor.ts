@@ -6,11 +6,13 @@ import type {
   DatosNuevaPregunta,
   DatosNuevoGrupo,
   Grupo,
+  ImagenNueva,
   Pregunta,
   Votante,
   VistaDeProyeccion,
 } from "./dominio";
 import { ErrorDeDominio } from "./errores";
+import { esTipoDeImagenPermitido, MENSAJES_IMAGEN, TAMANO_MAXIMO_IMAGEN_BYTES } from "./reglas-imagen";
 import {
   ConflictoDeUnicidad,
   type GrupoGuardado,
@@ -26,6 +28,7 @@ export type {
   DatosNuevaPregunta,
   DatosNuevoGrupo,
   EstadoPregunta,
+  ImagenNueva,
   Grupo,
   Opcion,
   Pregunta,
@@ -35,6 +38,7 @@ export type {
   VotosEmitidos,
 } from "./dominio";
 export { ErrorDeDominio } from "./errores";
+export { MENSAJES_IMAGEN, TAMANO_MAXIMO_IMAGEN_BYTES, TIPOS_DE_IMAGEN_PERMITIDOS } from "./reglas-imagen";
 
 /**
  * Motor de votación: concentra todas las reglas de la asamblea.
@@ -45,6 +49,11 @@ export interface Motor {
   registrarGrupo(datos: DatosNuevoGrupo): Promise<Grupo>;
   listarPreguntas(): Promise<Pregunta[]>;
   crearPregunta(datos: DatosNuevaPregunta): Promise<Pregunta>;
+  /**
+   * Adjunta, cambia o quita (con null) la imagen de una opción. Solo en Borrador: una vez
+   * lanzada, las imágenes de la pregunta no cambian.
+   */
+  cambiarImagenDeOpcion(cambio: { preguntaId: string; opcionId: string; imagen: ImagenNueva | null }): Promise<void>;
   /** Abre la pregunta y fija los votos habilitados que tiene cada grupo en este momento. */
   lanzarPregunta(preguntaId: string): Promise<void>;
   /** Cierra una pregunta abierta. Es irreversible: una pregunta cerrada no se reabre. */
@@ -91,7 +100,7 @@ function aPregunta(guardada: PreguntaGuardada): Pregunta {
     estado: guardada.estado,
     opciones: [...guardada.opciones]
       .sort((a, b) => a.orden - b.orden)
-      .map(({ id, texto }) => ({ id, texto })),
+      .map(({ id, texto, imagen }) => ({ id, texto, ...(imagen && { imagen: imagen.url }) })),
   };
 }
 
@@ -261,6 +270,34 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
         // Otro administrador la lanzó al mismo tiempo.
         throw new ErrorDeDominio("Solo se puede lanzar una pregunta en Borrador.");
       }
+    },
+
+    async cambiarImagenDeOpcion({ preguntaId, opcionId, imagen }) {
+      const pregunta = await preguntaExistente(preguntaId);
+      if (pregunta.estado !== "borrador") throw new ErrorDeDominio(MENSAJES_IMAGEN.soloEnBorrador);
+      const opcion = pregunta.opciones.find((o) => o.id === opcionId);
+      if (!opcion) throw new ErrorDeDominio(MENSAJES_IMAGEN.opcionInexistente);
+
+      let nuevaRuta: string | null = null;
+      if (imagen) {
+        if (imagen.contenido.byteLength === 0) throw new ErrorDeDominio(MENSAJES_IMAGEN.vacia);
+        if (!esTipoDeImagenPermitido(imagen.tipo)) throw new ErrorDeDominio(MENSAJES_IMAGEN.tipoNoPermitido);
+        if (imagen.contenido.byteLength > TAMANO_MAXIMO_IMAGEN_BYTES) {
+          throw new ErrorDeDominio(MENSAJES_IMAGEN.demasiadoGrande);
+        }
+        nuevaRuta = await repositorio.subirImagen({ preguntaId, opcionId, contenido: imagen.contenido, tipo: imagen.tipo });
+      }
+
+      if (!(await repositorio.asignarImagenDeOpcion({ preguntaId, opcionId, ruta: nuevaRuta }))) {
+        // Cambió mientras subía la imagen (se lanzó, o la opción ya no existe): no deja archivos huérfanos.
+        if (nuevaRuta) await repositorio.borrarImagen(nuevaRuta);
+        const actual = await preguntaExistente(preguntaId);
+        throw new ErrorDeDominio(
+          actual.estado !== "borrador" ? MENSAJES_IMAGEN.soloEnBorrador : MENSAJES_IMAGEN.opcionInexistente,
+        );
+      }
+      // La imagen anterior ya no se usa; si no se puede borrar, solo queda un archivo sin uso.
+      if (opcion.imagen) await repositorio.borrarImagen(opcion.imagen.ruta).catch(() => undefined);
     },
 
     async cerrarPregunta(preguntaId) {

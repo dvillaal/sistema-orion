@@ -1,4 +1,5 @@
 import type { CodigoDePuesto, DatosNuevoGrupo, EstadoPregunta } from "./dominio";
+import type { TipoDeImagen } from "./reglas-imagen";
 
 /** Puesto tal como está guardado, incluidos los invalidados. */
 export interface PuestoGuardado {
@@ -19,6 +20,8 @@ export interface OpcionGuardada {
   id: string;
   texto: string;
   orden: number;
+  /** Imagen en el almacenamiento: ruta interna y URL pública. */
+  imagen?: { ruta: string; url: string };
 }
 
 export interface PreguntaGuardada {
@@ -74,6 +77,14 @@ export interface Repositorio {
   cerrarPregunta(id: string): Promise<boolean>;
   /** Votos emitidos por cada grupo en la pregunta (grupoId → cantidad). No dice qué votaron. */
   votosEmitidosPorGrupo(preguntaId: string): Promise<Map<string, number>>;
+  /** Guarda el archivo de imagen de una opción y devuelve su ruta en el almacenamiento. */
+  subirImagen(imagen: { preguntaId: string; opcionId: string; contenido: Uint8Array; tipo: TipoDeImagen }): Promise<string>;
+  borrarImagen(ruta: string): Promise<void>;
+  /**
+   * Asigna (o quita, con null) la imagen de una opción, de forma atómica: solo si la pregunta
+   * sigue en Borrador. Devuelve false si ya no lo estaba.
+   */
+  asignarImagenDeOpcion(cambio: { preguntaId: string; opcionId: string; ruta: string | null }): Promise<boolean>;
   /** Votos recibidos por cada opción de la pregunta (opcionId → cantidad). */
   votosPorOpcion(preguntaId: string): Promise<Map<string, number>>;
   /** Preguntas en las que el puesto ya votó. Nunca expone qué opción eligió. */

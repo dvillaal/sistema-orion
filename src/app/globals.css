@@ -441,3 +441,64 @@ main.proyeccion {
   text-align: center;
   padding: 4rem 0;
 }
+
+/* Imágenes de las opciones */
+.imagen-opcion {
+  display: block;
+  max-width: 100%;
+  max-height: 14rem;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  background: var(--fondo);
+}
+
+/* Miniatura completa, sin recortar: un logo o una pañoleta se reconoce entero. */
+.imagen-opcion.miniatura {
+  width: 5rem;
+  height: 5rem;
+  object-fit: contain;
+}
+
+.contenido-opcion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.fila-resultado .contenido-opcion {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.opciones-resumen li {
+  margin: 0.2rem 0;
+}
+
+.editor-imagen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+}
+
+.editor-imagen .texto-opcion {
+  font-weight: 600;
+  color: var(--texto);
+  min-width: 6rem;
+}
+
+.editor-imagen input[type="file"] {
+  font-size: 0.85rem;
+  max-width: 14rem;
+}
+
+.editor-imagen .error {
+  flex-basis: 100%;
+}
+
+.proyeccion .imagen-opcion.miniatura {
+  width: 9rem;
+  height: 9rem;
+}

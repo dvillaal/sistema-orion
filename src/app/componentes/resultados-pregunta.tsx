@@ -1,4 +1,5 @@
 import type { Resultados } from "@/motor/motor";
+import { ImagenOpcion } from "./imagen-opcion";
 import { TextoVotosEmitidos } from "./texto-votos-emitidos";
 
 /**
@@ -13,7 +14,10 @@ export function ResultadosPregunta({ resultados }: { resultados: Resultados }) {
         {opciones.map((opcion) => (
           <li key={opcion.id}>
             <div className="fila-resultado">
-              <span>{opcion.texto}</span>
+              <span className="contenido-opcion">
+                {opcion.imagen && <ImagenOpcion src={opcion.imagen} className="miniatura" />}
+                {opcion.texto}
+              </span>
               <strong>
                 {opcion.votos} {opcion.votos === 1 ? "voto" : "votos"}
               </strong>

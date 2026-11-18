@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crearMotor, ErrorDeDominio, type Motor } from "./motor";
+import { crearMotor, ErrorDeDominio, TAMANO_MAXIMO_IMAGEN_BYTES, type Motor } from "./motor";
 import { crearRepositorioEnMemoria } from "./repositorio-en-memoria";
 
 function motorNuevo(): Motor {
@@ -357,5 +357,82 @@ describe("vista de proyección", () => {
       { preguntaId: acta.id, enunciado: "¿Aprobamos el acta?", votosEmitidos: 1, votosHabilitados: 2 },
     ]);
     expect(vista.cerradas.map((r) => r.enunciado)).toEqual(["¿Fecha?", "¿Sede?"]);
+  });
+});
+
+describe("imágenes en las opciones", () => {
+  const png = (bytes = 10) => ({ contenido: new Uint8Array(bytes), tipo: "image/png" });
+
+  async function imagenDeOpcion(motor: Motor, opcionId: string) {
+    const preguntas = await motor.listarPreguntas();
+    return preguntas.flatMap((p) => p.opciones).find((o) => o.id === opcionId)?.imagen;
+  }
+
+  it("el administrador adjunta, cambia y quita la imagen de una opción en Borrador", async () => {
+    const { motor, acta, si } = await asambleaConActa({ lanzar: false });
+
+    await motor.cambiarImagenDeOpcion({ preguntaId: acta.id, opcionId: si.id, imagen: png() });
+    const primera = await imagenDeOpcion(motor, si.id);
+    expect(primera).toEqual(expect.any(String));
+
+    await motor.cambiarImagenDeOpcion({ preguntaId: acta.id, opcionId: si.id, imagen: png() });
+    const segunda = await imagenDeOpcion(motor, si.id);
+    expect(segunda).toEqual(expect.any(String));
+    expect(segunda).not.toBe(primera);
+
+    await motor.cambiarImagenDeOpcion({ preguntaId: acta.id, opcionId: si.id, imagen: null });
+    expect(await imagenDeOpcion(motor, si.id)).toBeUndefined();
+  });
+
+  it("una vez lanzada la pregunta, sus imágenes no se pueden cambiar", async () => {
+    const { motor, acta, si } = await asambleaConActa();
+
+    await expect(motor.cambiarImagenDeOpcion({ preguntaId: acta.id, opcionId: si.id, imagen: png() })).rejects.toThrow(
+      /Borrador/,
+    );
+  });
+
+  it("rechaza imágenes demasiado grandes o archivos que no son imágenes", async () => {
+    const { motor, acta, si } = await asambleaConActa({ lanzar: false });
+
+    await expect(
+      motor.cambiarImagenDeOpcion({ preguntaId: acta.id, opcionId: si.id, imagen: png(TAMANO_MAXIMO_IMAGEN_BYTES + 1) }),
+    ).rejects.toThrow(ErrorDeDominio);
+    await expect(
+      motor.cambiarImagenDeOpcion({
+        preguntaId: acta.id,
+        opcionId: si.id,
+        imagen: { contenido: new Uint8Array(10), tipo: "application/pdf" },
+      }),
+    ).rejects.toThrow(ErrorDeDominio);
+    expect(await imagenDeOpcion(motor, si.id)).toBeUndefined();
+  });
+
+  it("pide elegir un archivo si la imagen llega vacía", async () => {
+    const { motor, acta, si } = await asambleaConActa({ lanzar: false });
+
+    await expect(
+      motor.cambiarImagenDeOpcion({ preguntaId: acta.id, opcionId: si.id, imagen: { contenido: new Uint8Array(0), tipo: "" } }),
+    ).rejects.toThrow(/Elige un archivo/);
+  });
+
+  it("rechaza una opción que no pertenece a la pregunta", async () => {
+    const { motor, acta } = await asambleaConActa({ lanzar: false });
+    const sede = await motor.crearPregunta({ enunciado: "¿Sede?", opciones: ["Bogotá", "Cali"] });
+
+    await expect(
+      motor.cambiarImagenDeOpcion({ preguntaId: acta.id, opcionId: sede.opciones[0].id, imagen: png() }),
+    ).rejects.toThrow(ErrorDeDominio);
+  });
+
+  it("los resultados muestran la imagen de cada opción", async () => {
+    const { motor, acta, si } = await asambleaConActa({ lanzar: false });
+    await motor.cambiarImagenDeOpcion({ preguntaId: acta.id, opcionId: si.id, imagen: png() });
+    await motor.lanzarPregunta(acta.id);
+    await motor.cerrarPregunta(acta.id);
+
+    const [conImagen, sinImagen] = (await motor.resultados(acta.id)).opciones;
+    expect(conImagen.imagen).toEqual(expect.any(String));
+    expect(sinImagen.imagen).toBeUndefined();
   });
 });

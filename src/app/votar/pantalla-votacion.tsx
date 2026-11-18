@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import type { Pregunta, Resultados } from "@/motor/motor";
+import { ImagenOpcion } from "../componentes/imagen-opcion";
 import { ResultadosPregunta } from "../componentes/resultados-pregunta";
 import { consultarVotacion, ingresarVotante, votar, type VotanteVisible } from "./acciones";
 
@@ -267,7 +268,10 @@ function TarjetaPregunta({
               checked={elegida === opcion.id}
               onChange={() => setElegida(opcion.id)}
             />
-            {opcion.texto}
+            <span className="contenido-opcion">
+              {opcion.imagen && <ImagenOpcion src={opcion.imagen} />}
+              {opcion.texto}
+            </span>
           </label>
         ))}
       </fieldset>

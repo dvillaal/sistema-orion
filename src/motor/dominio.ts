@@ -37,6 +37,15 @@ export interface Pregunta {
 export interface Opcion {
   id: string;
   texto: string;
+  /** URL pública de la imagen opcional de la opción. */
+  imagen?: string;
+}
+
+/** Archivo de imagen que el administrador adjunta a una opción. */
+export interface ImagenNueva {
+  contenido: Uint8Array;
+  /** Tipo MIME declarado por el navegador, p. ej. "image/png". El motor lo valida. */
+  tipo: string;
 }
 
 export interface DatosNuevaPregunta {
@@ -69,7 +78,7 @@ export interface Resultados extends VotosEmitidos {
   preguntaId: string;
   enunciado: string;
   /** En el orden de la pregunta, no ordenadas por votos. */
-  opciones: { id: string; texto: string; votos: number }[];
+  opciones: (Opcion & { votos: number })[];
 }
 
 /**

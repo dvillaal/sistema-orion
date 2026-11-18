@@ -1,5 +1,6 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import type { EstadoPregunta } from "./dominio";
+import { EXTENSION_POR_TIPO_DE_IMAGEN } from "./reglas-imagen";
 import {
   ConflictoDeUnicidad,
   type GrupoGuardado,
@@ -19,19 +20,25 @@ interface FilaPregunta {
   id: string;
   enunciado: string;
   estado: EstadoPregunta;
-  opciones: { id: string; texto: string; orden: number }[];
+  opciones: { id: string; texto: string; orden: number; imagen_ruta: string | null }[];
   votos_habilitados_al_lanzar: { grupo_id: string; votos_habilitados: number }[];
 }
 
 const COLUMNAS_PREGUNTA =
-  "id, enunciado, estado, opciones (id, texto, orden), votos_habilitados_al_lanzar (grupo_id, votos_habilitados)";
+  "id, enunciado, estado, opciones (id, texto, orden, imagen_ruta), votos_habilitados_al_lanzar (grupo_id, votos_habilitados)";
 
-function aPreguntaGuardada(fila: FilaPregunta): PreguntaGuardada {
+const BUCKET_IMAGENES = "imagenes-opciones";
+
+
+function aPreguntaGuardada(fila: FilaPregunta, urlPublica: (ruta: string) => string): PreguntaGuardada {
   return {
     id: fila.id,
     enunciado: fila.enunciado,
     estado: fila.estado,
-    opciones: fila.opciones.map((o) => ({ ...o })),
+    opciones: fila.opciones.map(({ imagen_ruta, ...o }) => ({
+      ...o,
+      ...(imagen_ruta && { imagen: { ruta: imagen_ruta, url: urlPublica(imagen_ruta) } }),
+    })),
     votosHabilitadosAlLanzar: fila.votos_habilitados_al_lanzar.map((i) => ({
       grupoId: i.grupo_id,
       votosHabilitados: i.votos_habilitados,
@@ -63,6 +70,10 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
     return db.from("grupos").select(COLUMNAS_GRUPO).order("creado_en");
   }
 
+  function urlPublica(ruta: string): string {
+    return db.storage.from(BUCKET_IMAGENES).getPublicUrl(ruta).data.publicUrl;
+  }
+
   function consultarPreguntas() {
     return db.from("preguntas").select(COLUMNAS_PREGUNTA).order("creada_en");
   }
@@ -81,7 +92,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
   async function obtenerPregunta(id: string) {
     const { data, error } = await consultarPreguntas().eq("id", id).maybeSingle<FilaPregunta>();
     if (error) throw new Error(`No se pudo leer la pregunta: ${error.message}`);
-    return data ? aPreguntaGuardada(data) : undefined;
+    return data ? aPreguntaGuardada(data, urlPublica) : undefined;
   }
 
   return {
@@ -134,7 +145,7 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
     async listarPreguntas() {
       const { data, error } = await consultarPreguntas().returns<FilaPregunta[]>();
       if (error) throw new Error(`No se pudieron leer las preguntas: ${error.message}`);
-      return data.map(aPreguntaGuardada);
+      return data.map((fila) => aPreguntaGuardada(fila, urlPublica));
     },
 
     obtenerPregunta,
@@ -158,6 +169,28 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
         p_votos_habilitados: votosHabilitadosAlLanzar.map((i) => i.votosHabilitados),
       });
       if (error) throw new Error(`No se pudo lanzar la pregunta: ${error.message}`);
+      return data === true;
+    },
+
+    async subirImagen({ preguntaId, opcionId, contenido, tipo }) {
+      const ruta = `${preguntaId}/${opcionId}-${crypto.randomUUID()}.${EXTENSION_POR_TIPO_DE_IMAGEN[tipo]}`;
+      const { error } = await db.storage.from(BUCKET_IMAGENES).upload(ruta, contenido, { contentType: tipo });
+      if (error) throw new Error(`No se pudo subir la imagen: ${error.message}`);
+      return ruta;
+    },
+
+    async borrarImagen(ruta) {
+      const { error } = await db.storage.from(BUCKET_IMAGENES).remove([ruta]);
+      if (error) throw new Error(`No se pudo borrar la imagen: ${error.message}`);
+    },
+
+    async asignarImagenDeOpcion({ preguntaId, opcionId, ruta }) {
+      const { data, error } = await db.rpc("asignar_imagen_opcion", {
+        p_pregunta_id: preguntaId,
+        p_opcion_id: opcionId,
+        p_ruta: ruta,
+      });
+      if (error) throw new Error(`No se pudo asignar la imagen: ${error.message}`);
       return data === true;
     },
 
