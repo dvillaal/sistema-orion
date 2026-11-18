@@ -22,3 +22,32 @@ export interface DatosNuevoGrupo {
   nombre: string;
   votosHabilitados: number;
 }
+
+export type EstadoPregunta = "borrador" | "abierta" | "cerrada";
+
+/** Enunciado con opciones que el administrador lanza para que se vote (ver GLOSSARY.md). */
+export interface Pregunta {
+  id: string;
+  enunciado: string;
+  estado: EstadoPregunta;
+  opciones: Opcion[];
+}
+
+/** Una de las respuestas posibles de una pregunta. */
+export interface Opcion {
+  id: string;
+  texto: string;
+}
+
+export interface DatosNuevaPregunta {
+  enunciado: string;
+  /** Textos de las opciones, en el orden en que se mostrarán. */
+  opciones: string[];
+}
+
+/** Quien vota usando un código de puesto; el sistema no lo identifica como persona. */
+export interface Votante {
+  codigo: CodigoDePuesto;
+  puesto: { id: string; numero: number };
+  grupo: { id: string; nombre: string };
+}

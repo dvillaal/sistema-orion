@@ -1,9 +1,32 @@
-import { generarCodigoDePuesto } from "./codigo-de-puesto";
-import type { CodigoDePuesto, DatosNuevoGrupo, Grupo } from "./dominio";
+import { generarCodigoDePuesto, normalizarCodigoDePuesto } from "./codigo-de-puesto";
+import type {
+  CodigoDePuesto,
+  DatosNuevaPregunta,
+  DatosNuevoGrupo,
+  Grupo,
+  Pregunta,
+  Votante,
+} from "./dominio";
 import { ErrorDeDominio } from "./errores";
-import { ConflictoDeUnicidad, type GrupoGuardado, type Repositorio } from "./repositorio";
+import {
+  ConflictoDeUnicidad,
+  type GrupoGuardado,
+  type PreguntaGuardada,
+  type Repositorio,
+  type ResultadoInsertarVoto,
+} from "./repositorio";
 
-export type { CodigoDePuesto, DatosNuevoGrupo, Grupo, Puesto } from "./dominio";
+export type {
+  CodigoDePuesto,
+  DatosNuevaPregunta,
+  DatosNuevoGrupo,
+  EstadoPregunta,
+  Grupo,
+  Opcion,
+  Pregunta,
+  Puesto,
+  Votante,
+} from "./dominio";
 export { ErrorDeDominio } from "./errores";
 
 /**
@@ -13,6 +36,16 @@ export { ErrorDeDominio } from "./errores";
 export interface Motor {
   listarGrupos(): Promise<Grupo[]>;
   registrarGrupo(datos: DatosNuevoGrupo): Promise<Grupo>;
+  listarPreguntas(): Promise<Pregunta[]>;
+  crearPregunta(datos: DatosNuevaPregunta): Promise<Pregunta>;
+  /** Abre la pregunta y fija los votos habilitados que tiene cada grupo en este momento. */
+  lanzarPregunta(preguntaId: string): Promise<void>;
+  /** Identifica al votante por su código de puesto (acepta minúsculas, espacios o sin guion). */
+  ingresar(codigoEscrito: string): Promise<Votante>;
+  /** Preguntas abiertas en las que el puesto todavía puede votar. */
+  preguntasPendientes(codigoEscrito: string): Promise<Pregunta[]>;
+  /** Registra un voto definitivo y secreto: no devuelve ni expone la opción elegida. */
+  emitirVoto(voto: { codigo: string; preguntaId: string; opcionId: string }): Promise<void>;
 }
 
 export interface OpcionesMotor {
@@ -32,12 +65,38 @@ function aGrupo(guardado: GrupoGuardado): Grupo {
   };
 }
 
+function aPregunta(guardada: PreguntaGuardada): Pregunta {
+  return {
+    id: guardada.id,
+    enunciado: guardada.enunciado,
+    estado: guardada.estado,
+    opciones: [...guardada.opciones]
+      .sort((a, b) => a.orden - b.orden)
+      .map(({ id, texto }) => ({ id, texto })),
+  };
+}
+
 function mismoNombre(a: string, b: string): boolean {
   return a.toLocaleLowerCase("es") === b.toLocaleLowerCase("es");
 }
 
+const CODIGO_NO_VALIDO = "Ese código de puesto no es válido. Revísalo o pide uno nuevo a los administradores.";
+
+const YA_VOTO = "Tu puesto ya votó en esta pregunta. El voto es definitivo.";
+
 export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {}): Motor {
   const generarCodigo = opciones.generarCodigo ?? generarCodigoDePuesto;
+
+  async function ingresar(codigoEscrito: string): Promise<Votante> {
+    const codigo = normalizarCodigoDePuesto(codigoEscrito);
+    const encontrado = await repositorio.buscarPuesto(codigo);
+    if (!encontrado || encontrado.puesto.invalidado) throw new ErrorDeDominio(CODIGO_NO_VALIDO);
+    return {
+      codigo,
+      puesto: { id: encontrado.puesto.id, numero: encontrado.puesto.numero },
+      grupo: encontrado.grupo,
+    };
+  }
 
   return {
     async listarGrupos() {
@@ -91,6 +150,96 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
           );
         }
         throw error;
+      }
+    },
+
+    async listarPreguntas() {
+      return (await repositorio.listarPreguntas()).map(aPregunta);
+    },
+
+    async crearPregunta(datos) {
+      const enunciado = datos.enunciado.trim();
+      if (!enunciado) throw new ErrorDeDominio("La pregunta necesita un enunciado.");
+      const opciones = datos.opciones.map((texto) => texto.trim()).filter(Boolean);
+
+      const guardada = await repositorio.insertarPregunta({
+        enunciado,
+        opciones: opciones.map((texto, i) => ({ texto, orden: i + 1 })),
+      });
+      return aPregunta(guardada);
+    },
+
+    async lanzarPregunta(preguntaId) {
+      const pregunta = await repositorio.obtenerPregunta(preguntaId);
+      if (!pregunta) throw new ErrorDeDominio("La pregunta no existe.");
+      if (pregunta.estado !== "borrador") {
+        throw new ErrorDeDominio("Solo se puede lanzar una pregunta en Borrador.");
+      }
+      if (pregunta.opciones.length < 2) {
+        throw new ErrorDeDominio("Una pregunta necesita al menos dos opciones para lanzarse.");
+      }
+
+      const votosHabilitadosAlLanzar = (await repositorio.listarGrupos()).map((g) => ({
+        grupoId: g.id,
+        votosHabilitados: g.votosHabilitados,
+      }));
+      if (!(await repositorio.lanzarPregunta(preguntaId, votosHabilitadosAlLanzar))) {
+        // Otro administrador la lanzó al mismo tiempo.
+        throw new ErrorDeDominio("Solo se puede lanzar una pregunta en Borrador.");
+      }
+    },
+
+    ingresar,
+
+    async preguntasPendientes(codigoEscrito) {
+      const votante = await ingresar(codigoEscrito);
+      const votadas = await repositorio.preguntasVotadasPorPuesto(votante.puesto.id);
+      return (await repositorio.listarPreguntas())
+        .filter(
+          (p) =>
+            p.estado === "abierta" &&
+            !votadas.has(p.id) &&
+            p.votosHabilitadosAlLanzar.some((i) => i.grupoId === votante.grupo.id),
+        )
+        .map(aPregunta);
+    },
+
+    async emitirVoto({ codigo, preguntaId, opcionId }) {
+      const votante = await ingresar(codigo);
+      const pregunta = await repositorio.obtenerPregunta(preguntaId);
+      if (!pregunta) throw new ErrorDeDominio("La pregunta no existe.");
+      if (pregunta.estado === "cerrada") throw new ErrorDeDominio("Esta pregunta ya se cerró; tu voto no se registró.");
+      if (pregunta.estado !== "abierta") throw new ErrorDeDominio("Esta pregunta todavía no está abierta.");
+      if (!pregunta.opciones.some((o) => o.id === opcionId)) {
+        throw new ErrorDeDominio("Esa opción no pertenece a esta pregunta.");
+      }
+
+      const participa = pregunta.votosHabilitadosAlLanzar.some((g) => g.grupoId === votante.grupo.id);
+      if (!participa) {
+        throw new ErrorDeDominio("Tu grupo se registró después de lanzar esta pregunta, así que no participa en ella.");
+      }
+      if ((await repositorio.preguntasVotadasPorPuesto(votante.puesto.id)).has(preguntaId)) {
+        throw new ErrorDeDominio(YA_VOTO);
+      }
+
+      let resultado: ResultadoInsertarVoto;
+      try {
+        resultado = await repositorio.insertarVoto({
+          puestoId: votante.puesto.id,
+          grupoId: votante.grupo.id,
+          preguntaId,
+          opcionId,
+        });
+      } catch (error) {
+        if (error instanceof ConflictoDeUnicidad) throw new ErrorDeDominio(YA_VOTO);
+        throw error;
+      }
+      // La pregunta pudo cerrarse, o el grupo agotar sus votos, entre la lectura y el voto.
+      if (resultado === "pregunta_no_abierta") {
+        throw new ErrorDeDominio("Esta pregunta ya se cerró; tu voto no se registró.");
+      }
+      if (resultado === "sin_votos_habilitados") {
+        throw new ErrorDeDominio("Tu grupo ya usó todos sus votos habilitados en esta pregunta.");
       }
     },
   };

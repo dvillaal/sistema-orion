@@ -12,3 +12,12 @@ export function generarCodigoDePuesto(): string {
   }
   return codigo;
 }
+
+/**
+ * Lleva un código escrito a mano a su forma canónica "XXX-XXX":
+ * mayúsculas, sin espacios y con el guion en su lugar. No valida que exista.
+ */
+export function normalizarCodigoDePuesto(escrito: string): string {
+  const limpio = escrito.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return limpio.length === 6 ? `${limpio.slice(0, 3)}-${limpio.slice(3)}` : limpio;
+}

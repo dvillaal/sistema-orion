@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { ConflictoDeUnicidad, type GrupoGuardado, type Repositorio } from "./repositorio";
+import {
+  ConflictoDeUnicidad,
+  type GrupoGuardado,
+  type PreguntaGuardada,
+  type Repositorio,
+} from "./repositorio";
 
 /**
  * Repositorio en memoria para las pruebas. Imita las restricciones de unicidad
@@ -7,6 +12,8 @@ import { ConflictoDeUnicidad, type GrupoGuardado, type Repositorio } from "./rep
  */
 export function crearRepositorioEnMemoria(): Repositorio {
   const grupos: GrupoGuardado[] = [];
+  const preguntas: PreguntaGuardada[] = [];
+  const votos: { puestoId: string; grupoId: string; preguntaId: string; opcionId: string }[] = [];
 
   return {
     async listarGrupos() {
@@ -37,6 +44,64 @@ export function crearRepositorioEnMemoria(): Repositorio {
       };
       grupos.push(grupo);
       return structuredClone(grupo);
+    },
+
+    async buscarPuesto(codigo) {
+      for (const grupo of grupos) {
+        const puesto = grupo.puestos.find((p) => p.codigo === codigo);
+        if (puesto) return structuredClone({ puesto, grupo: { id: grupo.id, nombre: grupo.nombre } });
+      }
+      return undefined;
+    },
+
+    async listarPreguntas() {
+      return structuredClone(preguntas);
+    },
+
+    async obtenerPregunta(id) {
+      const pregunta = preguntas.find((p) => p.id === id);
+      return pregunta && structuredClone(pregunta);
+    },
+
+    async lanzarPregunta(id, votosHabilitadosAlLanzar) {
+      await Promise.resolve();
+      const pregunta = preguntas.find((p) => p.id === id);
+      if (!pregunta || pregunta.estado !== "borrador") return false;
+      pregunta.estado = "abierta";
+      pregunta.votosHabilitadosAlLanzar = structuredClone(votosHabilitadosAlLanzar);
+      return true;
+    },
+
+    async insertarPregunta({ enunciado, opciones }) {
+      const pregunta: PreguntaGuardada = {
+        id: randomUUID(),
+        enunciado,
+        estado: "borrador",
+        opciones: opciones.map((o) => ({ id: randomUUID(), ...o })),
+        votosHabilitadosAlLanzar: [],
+      };
+      preguntas.push(pregunta);
+      return structuredClone(pregunta);
+    },
+
+    async preguntasVotadasPorPuesto(puestoId) {
+      return new Set(votos.filter((v) => v.puestoId === puestoId).map((v) => v.preguntaId));
+    },
+
+    async insertarVoto(voto) {
+      await Promise.resolve();
+      // Todo lo que sigue es síncrono, así que es atómico como la función emitir_voto de la base.
+      const pregunta = preguntas.find((p) => p.id === voto.preguntaId);
+      if (pregunta?.estado !== "abierta") return "pregunta_no_abierta";
+      const habilitados =
+        pregunta.votosHabilitadosAlLanzar.find((g) => g.grupoId === voto.grupoId)?.votosHabilitados ?? 0;
+      const usados = votos.filter((v) => v.preguntaId === voto.preguntaId && v.grupoId === voto.grupoId).length;
+      if (usados >= habilitados) return "sin_votos_habilitados";
+      if (votos.some((v) => v.puestoId === voto.puestoId && v.preguntaId === voto.preguntaId)) {
+        throw new ConflictoDeUnicidad("voto");
+      }
+      votos.push({ ...voto });
+      return "registrado";
     },
   };
 }

@@ -4,6 +4,8 @@ import { motorServidor } from "@/lib/motor-servidor";
 import { verificarAdministrador } from "@/lib/sesion-administrador";
 import { salirAdministrador } from "./acciones";
 import { FormularioGrupo } from "./formulario-grupo";
+import { FormularioPregunta } from "./formulario-pregunta";
+import { ListaPreguntas } from "./lista-preguntas";
 
 export default function PanelAdministrador() {
   return (
@@ -18,10 +20,13 @@ export default function PanelAdministrador() {
 
 async function ContenidoPanel() {
   await verificarAdministrador();
-  const grupos = await motorServidor().listarGrupos();
+  const motor = motorServidor();
+  const [grupos, preguntas] = await Promise.all([motor.listarGrupos(), motor.listarPreguntas()]);
 
   return (
     <>
+      <FormularioPregunta />
+      <ListaPreguntas preguntas={preguntas} />
       <FormularioGrupo />
       <section className="tarjeta">
         <div className="encabezado-seccion">

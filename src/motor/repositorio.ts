@@ -1,4 +1,4 @@
-import type { CodigoDePuesto, DatosNuevoGrupo } from "./dominio";
+import type { CodigoDePuesto, DatosNuevoGrupo, EstadoPregunta } from "./dominio";
 
 /** Puesto tal como está guardado, incluidos los invalidados. */
 export interface PuestoGuardado {
@@ -15,12 +15,27 @@ export interface GrupoGuardado {
   puestos: PuestoGuardado[];
 }
 
+export interface OpcionGuardada {
+  id: string;
+  texto: string;
+  orden: number;
+}
+
+export interface PreguntaGuardada {
+  id: string;
+  enunciado: string;
+  estado: EstadoPregunta;
+  opciones: OpcionGuardada[];
+  /** Votos habilitados de cada grupo al momento de lanzar (vacío mientras es Borrador). */
+  votosHabilitadosAlLanzar: { grupoId: string; votosHabilitados: number }[];
+}
+
 /**
  * El almacenamiento rechazó un dato repetido (nombre de grupo o código de puesto).
  * No es una regla: solo informa qué restricción de unicidad saltó.
  */
 export class ConflictoDeUnicidad extends Error {
-  constructor(readonly campo: "nombre" | "codigo") {
+  constructor(readonly campo: "nombre" | "codigo" | "voto") {
     super(`Valor repetido en ${campo}`);
     this.name = "ConflictoDeUnicidad";
   }
@@ -31,6 +46,8 @@ export class ConflictoDeUnicidad extends Error {
  * en memoria (pruebas) y sobre Supabase Postgres (producción).
  * No contiene reglas: solo guarda y lee lo que el motor decide.
  */
+export type ResultadoInsertarVoto = "registrado" | "pregunta_no_abierta" | "sin_votos_habilitados";
+
 export interface Repositorio {
   listarGrupos(): Promise<GrupoGuardado[]>;
   /** Todos los códigos de puesto, incluidos los invalidados: un código nunca se reutiliza. */
@@ -42,4 +59,27 @@ export interface Repositorio {
   insertarGrupo(
     nuevo: DatosNuevoGrupo & { puestos: { numero: number; codigo: CodigoDePuesto }[] },
   ): Promise<GrupoGuardado>;
+  buscarPuesto(
+    codigo: CodigoDePuesto,
+  ): Promise<{ puesto: PuestoGuardado; grupo: { id: string; nombre: string } } | undefined>;
+  listarPreguntas(): Promise<PreguntaGuardada[]>;
+  obtenerPregunta(id: string): Promise<PreguntaGuardada | undefined>;
+  /**
+   * Pasa la pregunta de Borrador a Abierta y fija los votos habilitados de cada grupo,
+   * de forma atómica. Devuelve false si la pregunta ya no estaba en Borrador.
+   */
+  lanzarPregunta(id: string, votosHabilitadosAlLanzar: PreguntaGuardada["votosHabilitadosAlLanzar"]): Promise<boolean>;
+  insertarPregunta(nueva: { enunciado: string; opciones: { texto: string; orden: number }[] }): Promise<PreguntaGuardada>;
+  /** Preguntas en las que el puesto ya votó. Nunca expone qué opción eligió. */
+  preguntasVotadasPorPuesto(puestoId: string): Promise<Set<string>>;
+  /**
+   * Guarda el voto de forma atómica: solo si la pregunta sigue Abierta y el grupo no ha usado
+   * todos sus votos habilitados al lanzar. Lanza ConflictoDeUnicidad("voto") si el puesto ya votó.
+   */
+  insertarVoto(voto: {
+    puestoId: string;
+    grupoId: string;
+    preguntaId: string;
+    opcionId: string;
+  }): Promise<ResultadoInsertarVoto>;
 }

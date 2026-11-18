@@ -1,11 +1,42 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
-import { ConflictoDeUnicidad, type GrupoGuardado, type Repositorio } from "./repositorio";
+import type { EstadoPregunta } from "./dominio";
+import {
+  ConflictoDeUnicidad,
+  type GrupoGuardado,
+  type PreguntaGuardada,
+  type Repositorio,
+  type ResultadoInsertarVoto,
+} from "./repositorio";
 
 interface FilaGrupo {
   id: string;
   nombre: string;
   votos_habilitados: number;
   puestos: { id: string; numero: number; codigo: string; invalidado: boolean }[];
+}
+
+interface FilaPregunta {
+  id: string;
+  enunciado: string;
+  estado: EstadoPregunta;
+  opciones: { id: string; texto: string; orden: number }[];
+  votos_habilitados_al_lanzar: { grupo_id: string; votos_habilitados: number }[];
+}
+
+const COLUMNAS_PREGUNTA =
+  "id, enunciado, estado, opciones (id, texto, orden), votos_habilitados_al_lanzar (grupo_id, votos_habilitados)";
+
+function aPreguntaGuardada(fila: FilaPregunta): PreguntaGuardada {
+  return {
+    id: fila.id,
+    enunciado: fila.enunciado,
+    estado: fila.estado,
+    opciones: fila.opciones.map((o) => ({ ...o })),
+    votosHabilitadosAlLanzar: fila.votos_habilitados_al_lanzar.map((i) => ({
+      grupoId: i.grupo_id,
+      votosHabilitados: i.votos_habilitados,
+    })),
+  };
 }
 
 const COLUMNAS_GRUPO = "id, nombre, votos_habilitados, puestos (id, numero, codigo, invalidado)";
@@ -22,12 +53,24 @@ function aGrupoGuardado(fila: FilaGrupo): GrupoGuardado {
 /** 23505 = unique_violation en Postgres. */
 function conflictoDeUnicidad(error: PostgrestError): ConflictoDeUnicidad | undefined {
   if (error.code !== "23505") return undefined;
-  return new ConflictoDeUnicidad(error.message.includes("grupos_nombre_unico") ? "nombre" : "codigo");
+  if (error.message.includes("grupos_nombre_unico")) return new ConflictoDeUnicidad("nombre");
+  if (error.message.includes("votos_un_voto_por_puesto")) return new ConflictoDeUnicidad("voto");
+  return new ConflictoDeUnicidad("codigo");
 }
 
 export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
   function consultarGrupos() {
     return db.from("grupos").select(COLUMNAS_GRUPO).order("creado_en");
+  }
+
+  function consultarPreguntas() {
+    return db.from("preguntas").select(COLUMNAS_PREGUNTA).order("creada_en");
+  }
+
+  async function obtenerPregunta(id: string) {
+    const { data, error } = await consultarPreguntas().eq("id", id).maybeSingle<FilaPregunta>();
+    if (error) throw new Error(`No se pudo leer la pregunta: ${error.message}`);
+    return data ? aPreguntaGuardada(data) : undefined;
   }
 
   return {
@@ -57,6 +100,73 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       const { data, error: errorLectura } = await consultarGrupos().eq("id", grupoId).single<FilaGrupo>();
       if (errorLectura) throw new Error(`No se pudo leer el grupo registrado: ${errorLectura.message}`);
       return aGrupoGuardado(data);
+    },
+
+    async buscarPuesto(codigo) {
+      const { data, error } = await db
+        .from("puestos")
+        .select("id, numero, codigo, invalidado, grupos (id, nombre)")
+        .eq("codigo", codigo)
+        .maybeSingle<{
+          id: string;
+          numero: number;
+          codigo: string;
+          invalidado: boolean;
+          grupos: { id: string; nombre: string };
+        }>();
+      if (error) throw new Error(`No se pudo buscar el código de puesto: ${error.message}`);
+      if (!data) return undefined;
+      const { grupos: grupo, ...puesto } = data;
+      return { puesto, grupo };
+    },
+
+    async listarPreguntas() {
+      const { data, error } = await consultarPreguntas().returns<FilaPregunta[]>();
+      if (error) throw new Error(`No se pudieron leer las preguntas: ${error.message}`);
+      return data.map(aPreguntaGuardada);
+    },
+
+    obtenerPregunta,
+
+    async insertarPregunta({ enunciado, opciones }) {
+      const ordenadas = [...opciones].sort((a, b) => a.orden - b.orden);
+      const { data: preguntaId, error } = await db.rpc("crear_pregunta", {
+        p_enunciado: enunciado,
+        p_opciones: ordenadas.map((o) => o.texto),
+      });
+      if (error) throw new Error(`No se pudo crear la pregunta: ${error.message}`);
+      const creada = await obtenerPregunta(preguntaId);
+      if (!creada) throw new Error("No se pudo leer la pregunta creada");
+      return creada;
+    },
+
+    async lanzarPregunta(id, votosHabilitadosAlLanzar) {
+      const { data, error } = await db.rpc("lanzar_pregunta", {
+        p_pregunta_id: id,
+        p_grupos: votosHabilitadosAlLanzar.map((i) => i.grupoId),
+        p_votos_habilitados: votosHabilitadosAlLanzar.map((i) => i.votosHabilitados),
+      });
+      if (error) throw new Error(`No se pudo lanzar la pregunta: ${error.message}`);
+      return data === true;
+    },
+
+    async preguntasVotadasPorPuesto(puestoId) {
+      const { data, error } = await db.from("votos").select("pregunta_id").eq("puesto_id", puestoId);
+      if (error) throw new Error(`No se pudieron leer los votos del puesto: ${error.message}`);
+      return new Set(data.map((v) => v.pregunta_id as string));
+    },
+
+    async insertarVoto({ puestoId, grupoId, preguntaId, opcionId }) {
+      const { data, error } = await db.rpc("emitir_voto", {
+        p_puesto_id: puestoId,
+        p_grupo_id: grupoId,
+        p_pregunta_id: preguntaId,
+        p_opcion_id: opcionId,
+      });
+      if (error) {
+        throw conflictoDeUnicidad(error) ?? new Error(`No se pudo registrar el voto: ${error.message}`);
+      }
+      return data as ResultadoInsertarVoto;
     },
   };
 }
