@@ -44,13 +44,28 @@ export class ConflictoDeUnicidad extends Error {
   }
 }
 
+export type ResultadoEliminarGrupo = "eliminado" | "tiene_votos" | "no_existe";
+
+export type ResultadoInvalidarPuesto = "invalidado" | "no_vigente" | "ultimo_puesto";
+
+export type ResultadoInsertarVoto =
+  | "registrado"
+  | "pregunta_no_abierta"
+  | "sin_votos_habilitados"
+  | "puesto_invalidado";
+
+/** Puesto por crear: el motor elige su número dentro del grupo y su código. */
+export interface PuestoNuevo {
+  numero: number;
+  codigo: CodigoDePuesto;
+}
+
 /**
  * Almacenamiento que usa el motor de votación. Tiene dos implementaciones:
  * en memoria (pruebas) y sobre Supabase Postgres (producción).
- * No contiene reglas: solo guarda y lee lo que el motor decide.
+ * No contiene reglas: solo guarda y lee lo que el motor decide, con guardas atómicas
+ * para los cambios que podrían cruzarse con otros simultáneos.
  */
-export type ResultadoInsertarVoto = "registrado" | "pregunta_no_abierta" | "sin_votos_habilitados";
-
 export interface Repositorio {
   listarGrupos(): Promise<GrupoGuardado[]>;
   /** Todos los códigos de puesto, incluidos los invalidados: un código nunca se reutiliza. */
@@ -59,9 +74,24 @@ export interface Repositorio {
    * Guarda el grupo y sus puestos de forma atómica.
    * Lanza ConflictoDeUnicidad si el nombre o algún código ya existen.
    */
-  insertarGrupo(
-    nuevo: DatosNuevoGrupo & { puestos: { numero: number; codigo: CodigoDePuesto }[] },
-  ): Promise<GrupoGuardado>;
+  insertarGrupo(nuevo: DatosNuevoGrupo & { puestos: PuestoNuevo[] }): Promise<GrupoGuardado>;
+  /**
+   * Agrega puestos a un grupo y suma esa cantidad a sus votos habilitados, de forma atómica.
+   * Devuelve false si el grupo no existe. Lanza ConflictoDeUnicidad si un código o número ya existe.
+   */
+  agregarPuestos(cambio: { grupoId: string; puestos: PuestoNuevo[] }): Promise<boolean>;
+  /**
+   * Invalida un puesto vigente del grupo y resta un voto habilitado, de forma atómica: solo si
+   * el grupo conserva al menos otro puesto vigente. Los votos ya emitidos por el puesto se conservan.
+   */
+  invalidarPuesto(cambio: { grupoId: string; puestoId: string }): Promise<ResultadoInvalidarPuesto>;
+  /** Cambia el nombre. Devuelve false si el grupo no existe; lanza ConflictoDeUnicidad("nombre") si está repetido. */
+  renombrarGrupo(cambio: { grupoId: string; nombre: string }): Promise<boolean>;
+  /**
+   * Elimina el grupo con sus puestos y lo quita de los votos habilitados al lanzar de las preguntas
+   * abiertas (las cerradas los conservan), de forma atómica: solo si ninguno de sus puestos ha votado.
+   */
+  eliminarGrupo(grupoId: string): Promise<ResultadoEliminarGrupo>;
   buscarPuesto(
     codigo: CodigoDePuesto,
   ): Promise<{ puesto: PuestoGuardado; grupo: { id: string; nombre: string } } | undefined>;
@@ -87,11 +117,13 @@ export interface Repositorio {
   asignarImagenDeOpcion(cambio: { preguntaId: string; opcionId: string; ruta: string | null }): Promise<boolean>;
   /** Votos recibidos por cada opción de la pregunta (opcionId → cantidad). */
   votosPorOpcion(preguntaId: string): Promise<Map<string, number>>;
+  /** Puestos que votaron en alguna de las preguntas dadas. Nunca expone qué opción eligieron. */
+  puestosQueVotaron(preguntaIds: string[]): Promise<Set<string>>;
   /** Preguntas en las que el puesto ya votó. Nunca expone qué opción eligió. */
   preguntasVotadasPorPuesto(puestoId: string): Promise<Set<string>>;
   /**
-   * Guarda el voto de forma atómica: solo si la pregunta sigue Abierta y el grupo no ha usado
-   * todos sus votos habilitados al lanzar. Lanza ConflictoDeUnicidad("voto") si el puesto ya votó.
+   * Guarda el voto de forma atómica: solo si la pregunta sigue Abierta, el puesto sigue vigente
+   * y el grupo no ha usado todos sus votos habilitados al lanzar. Lanza ConflictoDeUnicidad("voto") si el puesto ya votó.
    */
   insertarVoto(voto: {
     puestoId: string;

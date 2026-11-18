@@ -436,3 +436,93 @@ describe("imágenes en las opciones", () => {
     expect(sinImagen.imagen).toBeUndefined();
   });
 });
+
+describe("ajustar votos habilitados con preguntas en curso", () => {
+  async function puestosDeHalcones(motor: Motor) {
+    const [halcones] = await motor.listarGrupos();
+    return { halcones, primero: halcones.puestos[0], segundo: halcones.puestos[1] };
+  }
+
+  it("un código invalidado no puede ingresar ni votar, ni siquiera en una pregunta ya abierta", async () => {
+    const { motor, acta, si } = await asambleaConActa();
+    const { halcones, segundo } = await puestosDeHalcones(motor);
+
+    await motor.invalidarPuesto(halcones.id, segundo.id);
+
+    await expect(motor.preguntasPendientes("HAL-222")).rejects.toThrow(ErrorDeDominio);
+    await expect(motor.emitirVoto({ codigo: "HAL-222", preguntaId: acta.id, opcionId: si.id })).rejects.toThrow(
+      ErrorDeDominio,
+    );
+  });
+
+  it("si se invalida el puesto mientras vota, o el voto se rechaza o entra antes y se conserva", async () => {
+    const { motor, acta, si } = await asambleaConActa();
+    const { halcones, segundo } = await puestosDeHalcones(motor);
+
+    const [voto, invalidacion] = await Promise.allSettled([
+      motor.emitirVoto({ codigo: "HAL-222", preguntaId: acta.id, opcionId: si.id }),
+      motor.invalidarPuesto(halcones.id, segundo.id),
+    ]);
+
+    expect(invalidacion.status).toBe("fulfilled");
+    expect((await motor.avance(acta.id)).votosEmitidos).toBe(voto.status === "fulfilled" ? 1 : 0);
+    // Después de invalidarlo, el código ya no vota nunca más.
+    await expect(motor.emitirVoto({ codigo: "HAL-222", preguntaId: acta.id, opcionId: si.id })).rejects.toThrow(
+      ErrorDeDominio,
+    );
+  });
+
+  it("los votos ya emitidos por un puesto invalidado se conservan en el avance y en los resultados", async () => {
+    const { motor, acta, si } = await asambleaConActa();
+    const { halcones, primero } = await puestosDeHalcones(motor);
+    await motor.emitirVoto({ codigo: "HAL-111", preguntaId: acta.id, opcionId: si.id });
+
+    await motor.invalidarPuesto(halcones.id, primero.id);
+
+    expect(await motor.avance(acta.id)).toEqual({
+      votosEmitidos: 1,
+      votosHabilitados: 2,
+      gruposPendientes: [{ nombre: "Halcones", votosPendientes: 1 }],
+    });
+    await motor.cerrarPregunta(acta.id);
+    expect(await motor.resultados(acta.id)).toMatchObject({
+      votosEmitidos: 1,
+      votosHabilitados: 2,
+      opciones: [{ texto: "Sí", votos: 1 }, { texto: "No", votos: 0 }],
+    });
+  });
+
+  it("subir los votos habilitados no cambia una pregunta ya lanzada: el grupo no pasa del tope fijado", async () => {
+    const { motor, acta, si, no } = await asambleaConActa();
+    const { halcones } = await puestosDeHalcones(motor);
+    await motor.agregarVotosHabilitados(halcones.id, 1); // nuevo puesto: LOB-111
+    await motor.emitirVoto({ codigo: "HAL-111", preguntaId: acta.id, opcionId: si.id });
+
+    const simultaneos = await Promise.allSettled([
+      motor.emitirVoto({ codigo: "HAL-222", preguntaId: acta.id, opcionId: no.id }),
+      motor.emitirVoto({ codigo: "LOB-111", preguntaId: acta.id, opcionId: si.id }),
+    ]);
+
+    expect(simultaneos.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(await motor.avance(acta.id)).toMatchObject({ votosEmitidos: 2, votosHabilitados: 2 });
+
+    const sede = await motor.crearPregunta({ enunciado: "¿Sede?", opciones: ["Bogotá", "Cali"] });
+    await motor.lanzarPregunta(sede.id);
+    expect((await motor.avance(sede.id)).votosHabilitados).toBe(3);
+  });
+
+  it("indica qué puestos ya votaron en las preguntas abiertas, sin contar las cerradas", async () => {
+    const { motor, acta, si } = await asambleaConActa();
+    const { primero } = await puestosDeHalcones(motor);
+    const sede = await motor.crearPregunta({ enunciado: "¿Sede?", opciones: ["Bogotá", "Cali"] });
+    await motor.lanzarPregunta(sede.id);
+    await motor.emitirVoto({ codigo: "HAL-222", preguntaId: sede.id, opcionId: sede.opciones[0].id });
+    await motor.cerrarPregunta(sede.id);
+
+    expect(await motor.puestosQueVotaronEnAbiertas()).toEqual(new Set());
+
+    await motor.emitirVoto({ codigo: "HAL-111", preguntaId: acta.id, opcionId: si.id });
+
+    expect(await motor.puestosQueVotaronEnAbiertas()).toEqual(new Set([primero.id]));
+  });
+});

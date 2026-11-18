@@ -148,6 +148,44 @@ button.secundario {
   margin-top: 0.35rem;
 }
 
+.acciones-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.acciones-grupo button {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.9rem;
+}
+
+.ajuste-grupo {
+  margin-top: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.5rem;
+}
+
+.opciones-invalidar {
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.opciones-invalidar legend {
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.opciones-invalidar label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
 .codigo {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
   letter-spacing: 0.08em;

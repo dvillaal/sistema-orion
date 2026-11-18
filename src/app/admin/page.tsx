@@ -6,6 +6,7 @@ import { salirAdministrador } from "./acciones";
 import { FormularioGrupo } from "./formulario-grupo";
 import { FormularioPregunta } from "./formulario-pregunta";
 import { ActualizacionAutomatica } from "./actualizacion-automatica";
+import { EditorGrupo } from "./editor-grupo";
 import { ListaPreguntas } from "./lista-preguntas";
 
 export default function PanelAdministrador() {
@@ -27,8 +28,9 @@ export default function PanelAdministrador() {
 async function ContenidoPanel() {
   const sesionVenceEn = await verificarAdministrador();
   const motor = motorServidor();
-  const [grupos, preguntas, avances, cerradas] = await Promise.all([
+  const [grupos, puestosQueVotaron, preguntas, avances, cerradas] = await Promise.all([
     motor.listarGrupos(),
+    motor.puestosQueVotaronEnAbiertas(),
     motor.listarPreguntas(),
     motor.avanceDePreguntasAbiertas(),
     motor.resultadosDePreguntasCerradas(),
@@ -55,19 +57,7 @@ async function ContenidoPanel() {
         ) : (
           <ul className="lista-grupos">
             {grupos.map((grupo) => (
-              <li key={grupo.id}>
-                <strong>{grupo.nombre}</strong>{" "}
-                <span className="suave">
-                  · {grupo.votosHabilitados} {grupo.votosHabilitados === 1 ? "voto habilitado" : "votos habilitados"}
-                </span>
-                <div className="codigos">
-                  {grupo.puestos.map((puesto) => (
-                    <code key={puesto.id} className="codigo">
-                      {puesto.codigo}
-                    </code>
-                  ))}
-                </div>
-              </li>
+              <EditorGrupo key={grupo.id} grupo={grupo} puestosQueVotaron={puestosQueVotaron} />
             ))}
           </ul>
         )}

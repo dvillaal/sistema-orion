@@ -55,6 +55,56 @@ export function crearRepositorioEnMemoria(): Repositorio {
       return structuredClone(grupo);
     },
 
+    async agregarPuestos({ grupoId, puestos }) {
+      await cederTurno();
+      const grupo = grupos.find((g) => g.id === grupoId);
+      if (!grupo) return false;
+      const enUso = new Set(grupos.flatMap((g) => g.puestos.map((p) => p.codigo)));
+      const numeros = new Set(grupo.puestos.map((p) => p.numero));
+      if (puestos.some((p) => enUso.has(p.codigo) || numeros.has(p.numero))) {
+        throw new ConflictoDeUnicidad("codigo");
+      }
+      grupo.puestos.push(...puestos.map((p) => ({ id: randomUUID(), ...p, invalidado: false })));
+      grupo.votosHabilitados += puestos.length;
+      return true;
+    },
+
+    async invalidarPuesto({ grupoId, puestoId }) {
+      await cederTurno();
+      // Todo lo que sigue es síncrono, así que es atómico como la función invalidar_puesto de la base.
+      const grupo = grupos.find((g) => g.id === grupoId);
+      const puesto = grupo?.puestos.find((p) => p.id === puestoId && !p.invalidado);
+      if (!grupo || !puesto) return "no_vigente";
+      if (grupo.puestos.filter((p) => !p.invalidado).length <= 1) return "ultimo_puesto";
+      puesto.invalidado = true;
+      grupo.votosHabilitados -= 1;
+      return "invalidado";
+    },
+
+    async renombrarGrupo({ grupoId, nombre }) {
+      await cederTurno();
+      const grupo = grupos.find((g) => g.id === grupoId);
+      if (!grupo) return false;
+      if (grupos.some((g) => g.id !== grupoId && g.nombre.toLowerCase() === nombre.toLowerCase())) {
+        throw new ConflictoDeUnicidad("nombre");
+      }
+      grupo.nombre = nombre;
+      return true;
+    },
+
+    async eliminarGrupo(grupoId) {
+      await cederTurno();
+      // Todo lo que sigue es síncrono, así que es atómico como el borrado en la base.
+      const indice = grupos.findIndex((g) => g.id === grupoId);
+      if (indice < 0) return "no_existe";
+      if (votos.some((v) => v.grupoId === grupoId)) return "tiene_votos";
+      grupos.splice(indice, 1);
+      for (const pregunta of preguntas.filter((p) => p.estado === "abierta")) {
+        pregunta.votosHabilitadosAlLanzar = pregunta.votosHabilitadosAlLanzar.filter((g) => g.grupoId !== grupoId);
+      }
+      return "eliminado";
+    },
+
     async buscarPuesto(codigo) {
       for (const grupo of grupos) {
         const puesto = grupo.puestos.find((p) => p.codigo === codigo);
@@ -91,6 +141,10 @@ export function crearRepositorioEnMemoria(): Repositorio {
       };
       preguntas.push(pregunta);
       return structuredClone(pregunta);
+    },
+
+    async puestosQueVotaron(preguntaIds) {
+      return new Set(votos.filter((v) => preguntaIds.includes(v.preguntaId)).map((v) => v.puestoId));
     },
 
     async preguntasVotadasPorPuesto(puestoId) {
@@ -145,6 +199,8 @@ export function crearRepositorioEnMemoria(): Repositorio {
       // Todo lo que sigue es síncrono, así que es atómico como la función emitir_voto de la base.
       const pregunta = preguntas.find((p) => p.id === voto.preguntaId);
       if (pregunta?.estado !== "abierta") return "pregunta_no_abierta";
+      const puesto = grupos.find((g) => g.id === voto.grupoId)?.puestos.find((p) => p.id === voto.puestoId);
+      if (!puesto || puesto.invalidado) return "puesto_invalidado";
       const habilitados =
         pregunta.votosHabilitadosAlLanzar.find((g) => g.grupoId === voto.grupoId)?.votosHabilitados ?? 0;
       const usados = votos.filter((v) => v.preguntaId === voto.preguntaId && v.grupoId === voto.grupoId).length;

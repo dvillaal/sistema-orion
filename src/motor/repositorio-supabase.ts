@@ -6,7 +6,9 @@ import {
   type GrupoGuardado,
   type PreguntaGuardada,
   type Repositorio,
+  type ResultadoEliminarGrupo,
   type ResultadoInsertarVoto,
+  type ResultadoInvalidarPuesto,
 } from "./repositorio";
 
 interface FilaGrupo {
@@ -124,6 +126,38 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       return aGrupoGuardado(data);
     },
 
+    async agregarPuestos({ grupoId, puestos }) {
+      const { data, error } = await db.rpc("agregar_puestos", {
+        p_grupo_id: grupoId,
+        p_numeros: puestos.map((p) => p.numero),
+        p_codigos: puestos.map((p) => p.codigo),
+      });
+      if (error) {
+        throw conflictoDeUnicidad(error) ?? new Error(`No se pudieron agregar los puestos: ${error.message}`);
+      }
+      return data === true;
+    },
+
+    async invalidarPuesto({ grupoId, puestoId }) {
+      const { data, error } = await db.rpc("invalidar_puesto", { p_grupo_id: grupoId, p_puesto_id: puestoId });
+      if (error) throw new Error(`No se pudo invalidar el puesto: ${error.message}`);
+      return data as ResultadoInvalidarPuesto;
+    },
+
+    async renombrarGrupo({ grupoId, nombre }) {
+      const { data, error } = await db.from("grupos").update({ nombre }).eq("id", grupoId).select("id");
+      if (error) {
+        throw conflictoDeUnicidad(error) ?? new Error(`No se pudo renombrar el grupo: ${error.message}`);
+      }
+      return data.length === 1;
+    },
+
+    async eliminarGrupo(grupoId) {
+      const { data, error } = await db.rpc("eliminar_grupo", { p_grupo_id: grupoId });
+      if (error) throw new Error(`No se pudo eliminar el grupo: ${error.message}`);
+      return data as ResultadoEliminarGrupo;
+    },
+
     async buscarPuesto(codigo) {
       const { data, error } = await db
         .from("puestos")
@@ -212,6 +246,12 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
 
     async votosPorOpcion(preguntaId) {
       return contarVotos(preguntaId, "opcion_id");
+    },
+
+    async puestosQueVotaron(preguntaIds) {
+      const { data, error } = await db.from("votos").select("puesto_id").in("pregunta_id", preguntaIds);
+      if (error) throw new Error(`No se pudieron leer los votos: ${error.message}`);
+      return new Set(data.map((v) => v.puesto_id as string));
     },
 
     async preguntasVotadasPorPuesto(puestoId) {

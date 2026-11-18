@@ -47,6 +47,22 @@ export { MENSAJES_IMAGEN, TAMANO_MAXIMO_IMAGEN_BYTES, TIPOS_DE_IMAGEN_PERMITIDOS
 export interface Motor {
   listarGrupos(): Promise<Grupo[]>;
   registrarGrupo(datos: DatosNuevoGrupo): Promise<Grupo>;
+  /** Sube los votos habilitados del grupo: genera un puesto nuevo por cada voto agregado. */
+  agregarVotosHabilitados(grupoId: string, cantidad: number): Promise<void>;
+  /**
+   * Baja un voto habilitado del grupo invalidando el puesto elegido: su código deja de votar,
+   * incluso en preguntas abiertas, pero sus votos ya emitidos se conservan.
+   */
+  invalidarPuesto(grupoId: string, puestoId: string): Promise<void>;
+  /** Corrige el nombre del grupo; sus códigos de puesto no cambian. */
+  renombrarGrupo(grupoId: string, nombre: string): Promise<void>;
+  /**
+   * Elimina un grupo que todavía no ha votado (para corregir errores de registro). Deja de contar
+   * en las preguntas abiertas; las cerradas conservan sus resultados. Un grupo que ya votó no se elimina.
+   */
+  eliminarGrupo(grupoId: string): Promise<void>;
+  /** Puestos que ya votaron en alguna pregunta abierta, para decidir cuál invalidar. */
+  puestosQueVotaronEnAbiertas(): Promise<Set<string>>;
   listarPreguntas(): Promise<Pregunta[]>;
   crearPregunta(datos: DatosNuevaPregunta): Promise<Pregunta>;
   /**
@@ -110,10 +126,50 @@ function mismoNombre(a: string, b: string): boolean {
 
 const CODIGO_NO_VALIDO = "Ese código de puesto no es válido. Revísalo o pide uno nuevo a los administradores.";
 
+const GRUPO_NO_EXISTE = "El grupo no existe.";
+
+function nombreRepetido(nombre: string): string {
+  return `Ya existe un grupo llamado "${nombre}".`;
+}
+
+/** Tope de votos que se agregan de una vez, para que un error de tipeo no genere miles de códigos. */
+const MAXIMO_VOTOS_A_AGREGAR = 50;
+
+const PUESTO_NO_VIGENTE = "Ese código de puesto no está vigente en este grupo.";
+
+const ULTIMO_PUESTO =
+  "Un grupo necesita al menos un voto habilitado. Si el grupo ya no participa, puedes eliminar el grupo.";
+
 const YA_VOTO = "Tu puesto ya votó en esta pregunta. El voto es definitivo.";
 
 export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {}): Motor {
   const generarCodigo = opciones.generarCodigo ?? generarCodigoDePuesto;
+
+  /** Códigos nuevos, que no usa ningún puesto (ni siquiera uno invalidado). */
+  async function generarCodigosNuevos(cantidad: number): Promise<CodigoDePuesto[]> {
+    const enUso = await repositorio.codigosEnUso();
+    const codigos: CodigoDePuesto[] = [];
+    // Con ~900 millones de códigos posibles, un choque es rarísimo; el límite solo evita
+    // un bucle infinito si el generador deja de producir códigos nuevos.
+    let intentosRestantes = cantidad * 100;
+    while (codigos.length < cantidad) {
+      if (intentosRestantes-- <= 0) {
+        throw new Error("No se pudieron generar códigos de puesto nuevos.");
+      }
+      const codigo = generarCodigo();
+      if (!enUso.has(codigo)) {
+        enUso.add(codigo);
+        codigos.push(codigo);
+      }
+    }
+    return codigos;
+  }
+
+  async function grupoExistente(grupoId: string): Promise<GrupoGuardado> {
+    const grupo = (await repositorio.listarGrupos()).find((g) => g.id === grupoId);
+    if (!grupo) throw new ErrorDeDominio(GRUPO_NO_EXISTE);
+    return grupo;
+  }
 
   async function preguntaExistente(preguntaId: string): Promise<PreguntaGuardada> {
     const pregunta = await repositorio.obtenerPregunta(preguntaId);
@@ -198,24 +254,10 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
       }
       const existentes = await repositorio.listarGrupos();
       if (existentes.some((g) => mismoNombre(g.nombre, nombre))) {
-        throw new ErrorDeDominio(`Ya existe un grupo llamado "${nombre}".`);
+        throw new ErrorDeDominio(nombreRepetido(nombre));
       }
 
-      const enUso = await repositorio.codigosEnUso();
-      const codigos: CodigoDePuesto[] = [];
-      // Con ~900 millones de códigos posibles, un choque es rarísimo; el límite solo evita
-      // un bucle infinito si el generador deja de producir códigos nuevos.
-      let intentosRestantes = votosHabilitados * 100;
-      while (codigos.length < votosHabilitados) {
-        if (intentosRestantes-- <= 0) {
-          throw new Error("No se pudieron generar códigos de puesto nuevos.");
-        }
-        const codigo = generarCodigo();
-        if (!enUso.has(codigo)) {
-          enUso.add(codigo);
-          codigos.push(codigo);
-        }
-      }
+      const codigos = await generarCodigosNuevos(votosHabilitados);
 
       try {
         const guardado = await repositorio.insertarGrupo({
@@ -229,12 +271,89 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
         if (error instanceof ConflictoDeUnicidad) {
           throw new ErrorDeDominio(
             error.campo === "nombre"
-              ? `Ya existe un grupo llamado "${nombre}".`
+              ? nombreRepetido(nombre)
               : "Se repitió un código de puesto por casualidad. Intenta registrar el grupo de nuevo.",
           );
         }
         throw error;
       }
+    },
+
+    async agregarVotosHabilitados(grupoId, cantidad) {
+      if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > MAXIMO_VOTOS_A_AGREGAR) {
+        throw new ErrorDeDominio(
+          `La cantidad de votos a agregar debe ser un número entero entre 1 y ${MAXIMO_VOTOS_A_AGREGAR}.`,
+        );
+      }
+      const grupo = await grupoExistente(grupoId);
+      // Los números siguen después del mayor, incluidos los invalidados: un número nunca se reutiliza.
+      const ultimoNumero = Math.max(0, ...grupo.puestos.map((p) => p.numero));
+      const codigos = await generarCodigosNuevos(cantidad);
+
+      let agregados: boolean;
+      try {
+        agregados = await repositorio.agregarPuestos({
+          grupoId,
+          puestos: codigos.map((codigo, i) => ({ numero: ultimoNumero + i + 1, codigo })),
+        });
+      } catch (error) {
+        // Otro cambio simultáneo usó el mismo número o código.
+        if (error instanceof ConflictoDeUnicidad) {
+          throw new ErrorDeDominio("Otro cambio se hizo al mismo tiempo. Intenta agregar los votos de nuevo.");
+        }
+        throw error;
+      }
+      if (!agregados) throw new ErrorDeDominio(GRUPO_NO_EXISTE);
+    },
+
+    async invalidarPuesto(grupoId, puestoId) {
+      const grupo = await grupoExistente(grupoId);
+      const vigentes = grupo.puestos.filter((p) => !p.invalidado);
+      if (!vigentes.some((p) => p.id === puestoId)) throw new ErrorDeDominio(PUESTO_NO_VIGENTE);
+      if (vigentes.length <= 1) throw new ErrorDeDominio(ULTIMO_PUESTO);
+
+      // Otro administrador pudo invalidar un puesto entre la lectura y el cambio.
+      const resultado = await repositorio.invalidarPuesto({ grupoId, puestoId });
+      if (resultado === "no_vigente") throw new ErrorDeDominio(PUESTO_NO_VIGENTE);
+      if (resultado === "ultimo_puesto") throw new ErrorDeDominio(ULTIMO_PUESTO);
+    },
+
+    async renombrarGrupo(grupoId, nombreEscrito) {
+      const nombre = nombreEscrito.trim();
+      if (!nombre) throw new ErrorDeDominio("El grupo necesita un nombre.");
+      await grupoExistente(grupoId);
+      const existentes = await repositorio.listarGrupos();
+      if (existentes.some((g) => g.id !== grupoId && mismoNombre(g.nombre, nombre))) {
+        throw new ErrorDeDominio(nombreRepetido(nombre));
+      }
+
+      let renombrado: boolean;
+      try {
+        renombrado = await repositorio.renombrarGrupo({ grupoId, nombre });
+      } catch (error) {
+        // Otro cambio simultáneo tomó ese nombre.
+        if (error instanceof ConflictoDeUnicidad) throw new ErrorDeDominio(nombreRepetido(nombre));
+        throw error;
+      }
+      if (!renombrado) throw new ErrorDeDominio(GRUPO_NO_EXISTE);
+    },
+
+    async eliminarGrupo(grupoId) {
+      const grupo = await grupoExistente(grupoId);
+      // La comprobación de votos y el borrado van juntos en el repositorio, por si vota a la vez.
+      const resultado = await repositorio.eliminarGrupo(grupoId);
+      if (resultado === "no_existe") throw new ErrorDeDominio(GRUPO_NO_EXISTE);
+      if (resultado === "tiene_votos") {
+        throw new ErrorDeDominio(
+          `No se puede eliminar ${grupo.nombre}: ya votó en al menos una pregunta y eliminarlo cambiaría los resultados.`,
+        );
+      }
+    },
+
+    async puestosQueVotaronEnAbiertas() {
+      const abiertas = (await repositorio.listarPreguntas()).filter((p) => p.estado === "abierta");
+      if (abiertas.length === 0) return new Set();
+      return repositorio.puestosQueVotaron(abiertas.map((p) => p.id));
     },
 
     async listarPreguntas() {
@@ -396,6 +515,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
       if (resultado === "pregunta_no_abierta") {
         throw new ErrorDeDominio("Esta pregunta ya se cerró; tu voto no se registró.");
       }
+      if (resultado === "puesto_invalidado") throw new ErrorDeDominio(CODIGO_NO_VALIDO);
       if (resultado === "sin_votos_habilitados") {
         throw new ErrorDeDominio("Tu grupo ya usó todos sus votos habilitados en esta pregunta.");
       }
