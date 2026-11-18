@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { motorServidor } from "@/lib/motor-servidor";
 import { verificarAdministrador } from "@/lib/sesion-administrador";
 import { salirAdministrador } from "./acciones";
+import { FormularioGrupo } from "./formulario-grupo";
 
 export default function PanelAdministrador() {
   return (
@@ -20,15 +22,33 @@ async function ContenidoPanel() {
 
   return (
     <>
+      <FormularioGrupo />
       <section className="tarjeta">
-        <h2>Grupos</h2>
+        <div className="encabezado-seccion">
+          <h2>Grupos</h2>
+          {grupos.length > 0 && (
+            <Link href="/admin/codigos" target="_blank">
+              Imprimir códigos de puesto
+            </Link>
+          )}
+        </div>
         {grupos.length === 0 ? (
           <p className="suave">Todavía no hay grupos registrados.</p>
         ) : (
-          <ul>
-            {grupos.map((g) => (
-              <li key={g.id}>
-                {g.nombre} · {g.votosHabilitados} votos habilitados
+          <ul className="lista-grupos">
+            {grupos.map((grupo) => (
+              <li key={grupo.id}>
+                <strong>{grupo.nombre}</strong>{" "}
+                <span className="suave">
+                  · {grupo.votosHabilitados} {grupo.votosHabilitados === 1 ? "voto habilitado" : "votos habilitados"}
+                </span>
+                <div className="codigos">
+                  {grupo.puestos.map((puesto) => (
+                    <code key={puesto.id} className="codigo">
+                      {puesto.codigo}
+                    </code>
+                  ))}
+                </div>
               </li>
             ))}
           </ul>

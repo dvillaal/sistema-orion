@@ -7,6 +7,7 @@
   --acento: #1f5f8b;
   --acento-texto: #ffffff;
   --error: #b42318;
+  --exito: #067647;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,6 +20,7 @@
     --acento: #6fb1e0;
     --acento-texto: #0b1a24;
     --error: #f97066;
+    --exito: #47cd89;
   }
 }
 
@@ -108,4 +110,108 @@ button.secundario {
   background: transparent;
   color: var(--acento);
   border: 1px solid var(--borde);
+}
+
+.exito {
+  color: var(--exito);
+}
+
+.fila-campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.fila-campos .crece {
+  flex: 1 1 14rem;
+}
+
+.encabezado-seccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lista-grupos {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.codigos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.codigo {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  letter-spacing: 0.08em;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.35rem;
+  background: var(--fondo);
+}
+
+.codigo.grande {
+  font-size: 1.6rem;
+  font-weight: 700;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+
+/* Vista imprimible de códigos de puesto */
+.pagina-impresion {
+  max-width: 60rem;
+}
+
+.grupo-impresion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  break-inside: avoid-page;
+}
+
+.tarjetas-codigo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.6rem;
+}
+
+.tarjeta-codigo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 1rem 0.75rem;
+  border: 1.5px dashed var(--borde);
+  border-radius: 0.5rem;
+  background: var(--superficie);
+  text-align: center;
+  break-inside: avoid;
+  font-size: 0.85rem;
+}
+
+@media print {
+  :root {
+    --fondo: #ffffff;
+    --superficie: #ffffff;
+    --texto: #000000;
+    --texto-suave: #444444;
+    --borde: #888888;
+  }
+
+  .no-imprimir {
+    display: none !important;
+  }
+
+  main {
+    padding: 0;
+    max-width: none;
+  }
 }
