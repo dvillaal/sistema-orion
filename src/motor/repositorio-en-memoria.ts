@@ -147,6 +147,27 @@ export function crearRepositorioEnMemoria(): Repositorio {
       return new Set(votos.filter((v) => preguntaIds.includes(v.preguntaId)).map((v) => v.puestoId));
     },
 
+    async editarPregunta({ preguntaId, enunciado, opciones }) {
+      await cederTurno();
+      const pregunta = preguntas.find((p) => p.id === preguntaId);
+      if (pregunta?.estado !== "borrador") return false;
+      const anteriores = new Map(pregunta.opciones.map((o) => [o.id, o]));
+      pregunta.enunciado = enunciado;
+      pregunta.opciones = opciones.map(({ id, texto, orden }) => {
+        const anterior = id ? anteriores.get(id) : undefined;
+        return anterior ? { ...anterior, texto, orden } : { id: randomUUID(), texto, orden };
+      });
+      return true;
+    },
+
+    async eliminarPregunta(id) {
+      await cederTurno();
+      const indice = preguntas.findIndex((p) => p.id === id);
+      if (preguntas[indice]?.estado !== "borrador") return false;
+      preguntas.splice(indice, 1);
+      return true;
+    },
+
     async preguntasVotadasPorPuesto(puestoId) {
       return new Set(votos.filter((v) => v.puestoId === puestoId).map((v) => v.preguntaId));
     },
@@ -176,6 +197,12 @@ export function crearRepositorioEnMemoria(): Repositorio {
 
     async borrarImagen(ruta) {
       imagenes.delete(ruta);
+    },
+
+    async copiarImagen({ ruta, preguntaId, opcionId }) {
+      const copia = `${preguntaId}/${opcionId}-${crypto.randomUUID()}`;
+      imagenes.set(copia, new Uint8Array(imagenes.get(ruta) ?? []));
+      return copia;
     },
 
     async asignarImagenDeOpcion({ preguntaId, opcionId, ruta }) {

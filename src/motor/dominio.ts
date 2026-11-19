@@ -48,6 +48,14 @@ export interface ImagenNueva {
   tipo: string;
 }
 
+/** Cambios a una pregunta en Borrador: las opciones, en su nuevo orden. */
+export interface EdicionPregunta {
+  preguntaId: string;
+  enunciado: string;
+  /** Con id, una opción que ya existe (conserva su imagen); sin id, una nueva. Las que faltan se eliminan. */
+  opciones: { id?: string; texto: string }[];
+}
+
 export interface DatosNuevaPregunta {
   enunciado: string;
   /** Textos de las opciones, en el orden en que se mostrarán. */

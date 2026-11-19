@@ -36,7 +36,7 @@ export async function crearPregunta(
   }
 }
 
-/** Resultado de una acción sobre una pregunta existente (lanzar o cerrar). */
+/** Resultado de una acción sobre una pregunta existente (lanzar, cerrar, editar, eliminar o duplicar). */
 export type EstadoAccionPregunta = { error?: string };
 
 async function accionSobrePregunta(
@@ -90,4 +90,30 @@ export async function cambiarImagenDeOpcion(
     if (error instanceof ErrorDeDominio) return { error: error.message };
     throw error;
   }
+}
+
+/**
+ * Edita una pregunta en Borrador. Las opciones llegan como campos paralelos "opcionId" (vacío
+ * para una nueva) y "opcionTexto", en su nuevo orden.
+ */
+export async function editarPregunta(datos: FormData): Promise<EstadoAccionPregunta> {
+  const ids = datos.getAll("opcionId").map(String);
+  const textos = datos.getAll("opcionTexto").map(String);
+  return accionSobrePregunta(datos, (preguntaId) =>
+    motorServidor().editarPregunta({
+      preguntaId,
+      enunciado: String(datos.get("enunciado") ?? ""),
+      opciones: textos.map((texto, i) => (ids[i] ? { id: ids[i], texto } : { texto })),
+    }),
+  );
+}
+
+export async function eliminarPregunta(datos: FormData): Promise<EstadoAccionPregunta> {
+  return accionSobrePregunta(datos, (id) => motorServidor().eliminarPregunta(id));
+}
+
+export async function duplicarPregunta(datos: FormData): Promise<EstadoAccionPregunta> {
+  return accionSobrePregunta(datos, async (id) => {
+    await motorServidor().duplicarPregunta(id);
+  });
 }

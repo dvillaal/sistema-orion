@@ -5,6 +5,7 @@ import { TextoVotosEmitidos } from "../componentes/texto-votos-emitidos";
 import { BotonCerrar } from "./boton-cerrar";
 import { BotonLanzar } from "./boton-lanzar";
 import { EditorImagenOpcion } from "./editor-imagen-opcion";
+import { BotonDuplicar, EditorPregunta } from "./editor-pregunta";
 
 const ETIQUETA_ESTADO: Record<EstadoPregunta, string> = {
   borrador: "Borrador",
@@ -42,20 +43,22 @@ export function ListaPreguntas({
 
                 {resultado ? (
                   <ResultadosPregunta resultados={resultado} />
+                ) : pregunta.estado === "borrador" ? (
+                  <EditorPregunta pregunta={pregunta}>
+                    <ul className="opciones-resumen">
+                      {pregunta.opciones.map((opcion) => (
+                        <li key={opcion.id}>
+                          <EditorImagenOpcion preguntaId={pregunta.id} opcion={opcion} />
+                        </li>
+                      ))}
+                    </ul>
+                  </EditorPregunta>
                 ) : (
                   <ul className="opciones-resumen">
                     {pregunta.opciones.map((opcion) => (
                       <li key={opcion.id}>
-                        {pregunta.estado === "borrador" ? (
-                          <EditorImagenOpcion preguntaId={pregunta.id} opcion={opcion} />
-                        ) : (
-                          <>
-                            {opcion.texto}
-                            {opcion.imagen && (
-                              <ImagenOpcion src={opcion.imagen} className="miniatura" />
-                            )}
-                          </>
-                        )}
+                        {opcion.texto}
+                        {opcion.imagen && <ImagenOpcion src={opcion.imagen} className="miniatura" />}
                       </li>
                     ))}
                   </ul>
@@ -64,6 +67,7 @@ export function ListaPreguntas({
                 {avance && <AvancePregunta avance={avance} />}
                 {pregunta.estado === "borrador" && <BotonLanzar preguntaId={pregunta.id} />}
                 {pregunta.estado === "abierta" && <BotonCerrar preguntaId={pregunta.id} />}
+                <BotonDuplicar preguntaId={pregunta.id} />
               </li>
             );
           })}

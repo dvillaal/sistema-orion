@@ -199,6 +199,25 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       return creada;
     },
 
+    async editarPregunta({ preguntaId, enunciado, opciones }) {
+      const ordenadas = [...opciones].sort((a, b) => a.orden - b.orden);
+      const { data, error } = await db.rpc("editar_pregunta", {
+        p_pregunta_id: preguntaId,
+        p_enunciado: enunciado,
+        p_ids: ordenadas.map((o) => o.id ?? null),
+        p_textos: ordenadas.map((o) => o.texto),
+      });
+      if (error) throw new Error(`No se pudo editar la pregunta: ${error.message}`);
+      return data === true;
+    },
+
+    async eliminarPregunta(id) {
+      // El filtro por estado hace el borrado atómico frente a un lanzamiento simultáneo.
+      const { data, error } = await db.from("preguntas").delete().eq("id", id).eq("estado", "borrador").select("id");
+      if (error) throw new Error(`No se pudo eliminar la pregunta: ${error.message}`);
+      return data.length === 1;
+    },
+
     async lanzarPregunta(id, votosHabilitadosAlLanzar) {
       const { data, error } = await db.rpc("lanzar_pregunta", {
         p_pregunta_id: id,
@@ -219,6 +238,14 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
     async borrarImagen(ruta) {
       const { error } = await db.storage.from(BUCKET_IMAGENES).remove([ruta]);
       if (error) throw new Error(`No se pudo borrar la imagen: ${error.message}`);
+    },
+
+    async copiarImagen({ ruta, preguntaId, opcionId }) {
+      const extension = ruta.split(".").pop();
+      const copia = `${preguntaId}/${opcionId}-${crypto.randomUUID()}.${extension}`;
+      const { error } = await db.storage.from(BUCKET_IMAGENES).copy(ruta, copia);
+      if (error) throw new Error(`No se pudo copiar la imagen: ${error.message}`);
+      return copia;
     },
 
     async asignarImagenDeOpcion({ preguntaId, opcionId, ruta }) {

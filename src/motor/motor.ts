@@ -5,6 +5,7 @@ import type {
   CodigoDePuesto,
   DatosNuevaPregunta,
   DatosNuevoGrupo,
+  EdicionPregunta,
   Grupo,
   ImagenNueva,
   Pregunta,
@@ -27,6 +28,7 @@ export type {
   CodigoDePuesto,
   DatosNuevaPregunta,
   DatosNuevoGrupo,
+  EdicionPregunta,
   EstadoPregunta,
   ImagenNueva,
   Grupo,
@@ -65,6 +67,18 @@ export interface Motor {
   puestosQueVotaronEnAbiertas(): Promise<Set<string>>;
   listarPreguntas(): Promise<Pregunta[]>;
   crearPregunta(datos: DatosNuevaPregunta): Promise<Pregunta>;
+  /**
+   * Cambia el enunciado y las opciones (texto, orden, agregar y eliminar) de una pregunta en
+   * Borrador. Las opciones que se conservan mantienen su imagen.
+   */
+  editarPregunta(edicion: EdicionPregunta): Promise<void>;
+  /** Elimina una pregunta en Borrador. Una pregunta lanzada o cerrada no se elimina. */
+  eliminarPregunta(preguntaId: string): Promise<void>;
+  /**
+   * Crea un Borrador nuevo e independiente con el mismo enunciado, opciones e imágenes (copiadas),
+   * a partir de cualquier pregunta, incluso cerrada: sirve para preparar una segunda vuelta.
+   */
+  duplicarPregunta(preguntaId: string): Promise<Pregunta>;
   /**
    * Adjunta, cambia o quita (con null) la imagen de una opción. Solo en Borrador: una vez
    * lanzada, las imágenes de la pregunta no cambian.
@@ -128,6 +142,8 @@ function mismoNombre(a: string, b: string): boolean {
 
 const CODIGO_NO_VALIDO = "Ese código de puesto no es válido. Revísalo o pide uno nuevo a los administradores.";
 
+const SOLO_EN_BORRADOR = "Solo se puede editar o eliminar una pregunta mientras está en Borrador.";
+
 const GRUPO_NO_EXISTE = "El grupo no existe.";
 
 function nombreRepetido(nombre: string): string {
@@ -172,6 +188,13 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
     const grupo = (await repositorio.listarGrupos()).find((g) => g.id === grupoId);
     if (!grupo) throw new ErrorDeDominio(GRUPO_NO_EXISTE);
     return grupo;
+  }
+
+  /** Borra los archivos de imagen de opciones que ya no existen. Si falla, solo queda un archivo sin uso. */
+  async function borrarImagenesSinUso(opciones: PreguntaGuardada["opciones"]) {
+    for (const opcion of opciones) {
+      if (opcion.imagen) await repositorio.borrarImagen(opcion.imagen.ruta).catch(() => undefined);
+    }
   }
 
   async function preguntaExistente(preguntaId: string): Promise<PreguntaGuardada> {
@@ -374,6 +397,59 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
         opciones: opciones.map((texto, i) => ({ texto, orden: i + 1 })),
       });
       return aPregunta(guardada);
+    },
+
+    async editarPregunta({ preguntaId, enunciado: enunciadoEscrito, opciones: escritas }) {
+      const enunciado = enunciadoEscrito.trim();
+      if (!enunciado) throw new ErrorDeDominio("La pregunta necesita un enunciado.");
+      const pregunta = await preguntaExistente(preguntaId);
+      if (pregunta.estado !== "borrador") throw new ErrorDeDominio(SOLO_EN_BORRADOR);
+
+      const opciones = escritas
+        .map(({ id, texto }) => ({ id, texto: texto.trim() }))
+        .filter((o) => o.texto)
+        .map((o, i) => ({ ...o, orden: i + 1 }));
+      const propias = new Set(pregunta.opciones.map((o) => o.id));
+      const ids = opciones.flatMap((o) => (o.id ? [o.id] : []));
+      if (ids.some((id) => !propias.has(id)) || new Set(ids).size !== ids.length) {
+        throw new ErrorDeDominio("Las opciones no coinciden con las de esta pregunta. Recarga el panel e inténtalo de nuevo.");
+      }
+
+      if (!(await repositorio.editarPregunta({ preguntaId, enunciado, opciones }))) {
+        // Se lanzó mientras se editaba.
+        throw new ErrorDeDominio(SOLO_EN_BORRADOR);
+      }
+      const conservadas = new Set(ids);
+      await borrarImagenesSinUso(pregunta.opciones.filter((o) => !conservadas.has(o.id)));
+    },
+
+    async eliminarPregunta(preguntaId) {
+      const pregunta = await preguntaExistente(preguntaId);
+      if (pregunta.estado !== "borrador") throw new ErrorDeDominio(SOLO_EN_BORRADOR);
+      // Se lanzó mientras se eliminaba.
+      if (!(await repositorio.eliminarPregunta(preguntaId))) throw new ErrorDeDominio(SOLO_EN_BORRADOR);
+      await borrarImagenesSinUso(pregunta.opciones);
+    },
+
+    async duplicarPregunta(preguntaId) {
+      const original = await preguntaExistente(preguntaId);
+      const ordenadas = [...original.opciones].sort((a, b) => a.orden - b.orden);
+      const copia = await repositorio.insertarPregunta({
+        enunciado: original.enunciado,
+        opciones: ordenadas.map((o, i) => ({ texto: o.texto, orden: i + 1 })),
+      });
+      // Cada imagen se copia: así el duplicado puede cambiarla o eliminarla sin tocar la original.
+      const opcionesCopia = [...copia.opciones].sort((a, b) => a.orden - b.orden);
+      for (const [i, opcion] of ordenadas.entries()) {
+        if (!opcion.imagen) continue;
+        const opcionId = opcionesCopia[i].id;
+        const ruta = await repositorio.copiarImagen({ ruta: opcion.imagen.ruta, preguntaId: copia.id, opcionId });
+        if (!(await repositorio.asignarImagenDeOpcion({ preguntaId: copia.id, opcionId, ruta }))) {
+          // El duplicado se lanzó mientras se copiaban las imágenes: la copia ya no se usa.
+          await repositorio.borrarImagen(ruta).catch(() => undefined);
+        }
+      }
+      return aPregunta(await preguntaExistente(copia.id));
     },
 
     async lanzarPregunta(preguntaId) {

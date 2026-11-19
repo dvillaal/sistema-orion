@@ -105,6 +105,18 @@ export interface Repositorio {
    */
   lanzarPregunta(id: string, votosHabilitadosAlLanzar: PreguntaGuardada["votosHabilitadosAlLanzar"]): Promise<boolean>;
   insertarPregunta(nueva: { enunciado: string; opciones: { texto: string; orden: number }[] }): Promise<PreguntaGuardada>;
+  /**
+   * Reemplaza el enunciado y las opciones de forma atómica: solo si la pregunta sigue en Borrador.
+   * Las opciones con id se actualizan, las nuevas se crean y las que no aparecen se eliminan.
+   * Devuelve false si ya no estaba en Borrador.
+   */
+  editarPregunta(edicion: {
+    preguntaId: string;
+    enunciado: string;
+    opciones: { id?: string; texto: string; orden: number }[];
+  }): Promise<boolean>;
+  /** Elimina la pregunta con sus opciones, de forma atómica: solo si sigue en Borrador. */
+  eliminarPregunta(id: string): Promise<boolean>;
   /** Pasa la pregunta de Abierta a Cerrada de forma atómica. Devuelve false si no estaba Abierta. */
   cerrarPregunta(id: string, cerradaEn: string): Promise<boolean>;
   /** Votos emitidos por cada grupo en la pregunta (grupoId → cantidad). No dice qué votaron. */
@@ -112,6 +124,8 @@ export interface Repositorio {
   /** Guarda el archivo de imagen de una opción y devuelve su ruta en el almacenamiento. */
   subirImagen(imagen: { preguntaId: string; opcionId: string; contenido: Uint8Array; tipo: TipoDeImagen }): Promise<string>;
   borrarImagen(ruta: string): Promise<void>;
+  /** Copia un archivo de imagen para otra opción (al duplicar) y devuelve la ruta de la copia. */
+  copiarImagen(copia: { ruta: string; preguntaId: string; opcionId: string }): Promise<string>;
   /**
    * Asigna (o quita, con null) la imagen de una opción, de forma atómica: solo si la pregunta
    * sigue en Borrador. Devuelve false si ya no lo estaba.

@@ -235,6 +235,34 @@ button.secundario {
   font-size: 0.85rem;
 }
 
+/* Edición de preguntas en Borrador */
+.opciones-edicion {
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.opciones-edicion legend {
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.fila-opcion {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.fila-opcion input {
+  flex: 1;
+  min-width: 0;
+}
+
+.fila-opcion button {
+  padding: 0.4rem 0.6rem;
+}
+
 /* Resultados para el acta */
 .enlaces-panel {
   display: flex;
