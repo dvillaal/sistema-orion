@@ -720,7 +720,9 @@ main.portada {
 
 .foto-portada {
   grid-area: foto;
-  width: 100%;
+  /* Cuadrada, pero sin pasar del alto disponible: así el inicio cabe sin desplazarse. */
+  width: min(100%, calc(100dvh - 16rem));
+  justify-self: start;
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
@@ -737,7 +739,7 @@ main.portada {
 }
 
 .titulo-arr {
-  font-size: clamp(3.5rem, 9vw, 7.5rem);
+  font-size: clamp(3.5rem, min(9vw, 14dvh), 7.5rem);
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: 0.01em;
@@ -963,7 +965,8 @@ main.portada {
 
 .imagen-carrusel .imagen-opcion {
   width: 100%;
-  max-height: 24rem;
+  /* Se achica en pantallas bajas para que la pregunta quepa sin desplazarse. */
+  max-height: clamp(12rem, calc(100dvh - 26.5rem), 24rem);
   object-fit: contain;
   border-radius: 1rem;
   background: rgb(5 26 61 / 0.6);
@@ -1057,8 +1060,8 @@ main.pagina-resultados {
   }
 
   main.diseno {
-    padding: 1.25rem 1rem 2rem;
-    gap: 1.25rem;
+    padding: 1.25rem 1rem 1.5rem;
+    gap: 1rem;
   }
 
   main.portada {
@@ -1069,7 +1072,7 @@ main.pagina-resultados {
       "foto"
       "pie"
       "creditos";
-    row-gap: 1.5rem;
+    row-gap: 0.9rem;
     align-content: start;
   }
 
@@ -1101,7 +1104,8 @@ main.pagina-resultados {
   }
 
   .foto-portada {
-    aspect-ratio: 4 / 3;
+    width: 100%;
+    aspect-ratio: 16 / 9;
   }
 
   .pie-portada {
@@ -1153,17 +1157,22 @@ main.pagina-resultados {
   }
 
   .imagen-carrusel .imagen-opcion {
-    max-height: 18rem;
+    max-height: clamp(10rem, calc(100dvh - 40.5rem), 18rem);
   }
 
-  .pie-votante,
-  .enlaces-votante {
+  .pie-votante {
     flex-direction: column;
     align-items: stretch;
   }
 
+  .enlaces-votante {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
   .enlaces-votante .boton-pildora {
-    width: 100%;
+    padding-inline: 0.75rem;
+    font-size: 1rem;
   }
 
   main.pagina-resultados {
