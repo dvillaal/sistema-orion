@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
-import type { Pregunta, Resultados } from "@/motor/motor";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import type { Pregunta } from "@/motor/motor";
 import { ImagenOpcion } from "../componentes/imagen-opcion";
-import { ResultadosPregunta } from "../componentes/resultados-pregunta";
+import { Escenario, Logos, Pildora } from "../componentes/marca";
 import { consultarVotacion, ingresarVotante, votar, type VotanteVisible } from "./acciones";
 
 const CLAVE_CODIGO = "orion.codigoDePuesto";
@@ -59,30 +60,88 @@ export function PantallaVotacion() {
     setAviso(motivo ?? null);
   }, []);
 
-  if (cargandoInicial) return <p className="suave">Cargando…</p>;
-
   if (!votante) {
     return (
-      <>
+      <PortadaInicio>
         {aviso && <AvisoVisible aviso={aviso} />}
-        <FormularioCodigo
-          codigoInicial={codigoInicial}
-          alIngresar={(v) => {
-            guardarCodigo(v.codigo);
-            setAviso(null);
-            setVotante(v);
-          }}
-        />
-      </>
+        {cargandoInicial ? (
+          <p className="suave">Cargando…</p>
+        ) : (
+          <FormularioCodigo
+            codigoInicial={codigoInicial}
+            alIngresar={(v) => {
+              guardarCodigo(v.codigo);
+              setAviso(null);
+              setVotante(v);
+            }}
+          />
+        )}
+      </PortadaInicio>
     );
   }
 
   return <SesionVotante votante={votante} alSalir={salir} />;
 }
 
+/** Pantalla de inicio del diseño: foto, título, código, marca y créditos. */
+function PortadaInicio({ children }: { children: ReactNode }) {
+  return (
+    <Escenario fondo={1} className="portada">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/diseno/foto-rovers.webp" alt="" className="foto-portada" width={774} height={768} />
+
+      <div className="ingreso-portada">
+        <h1 className="titulo-arr">
+          <span className="naranja">ARR</span> RAS
+        </h1>
+        {children}
+      </div>
+
+      <div className="marca-portada">
+        <p className="marca-orion">
+          <span className="nombre-sistema">
+            Sistema
+            <br />
+            Orión
+          </span>
+          <span className="lema-sistema">
+            Plataforma
+            <br />
+            Electoral
+            <br />
+            ARR
+          </span>
+        </p>
+        <Link href="/resultados" className="boton-pildora">
+          Ver resultados
+        </Link>
+      </div>
+
+      <div className="pie-portada">
+        <Logos />
+        <p>
+          <strong>Lugar:</strong> Campo Escuela El Temprano.
+        </p>
+      </div>
+
+      <footer className="creditos">
+        <p>
+          <strong>Desarrollado por la Comisión Regional de Proyectos RAS VRS1 2026</strong>
+        </p>
+        <p className="suave">David Henao Londoño, Comisionado (e) de Proyectos</p>
+        <p>
+          <Link href="/admin" className="enlace-discreto">
+            Administración
+          </Link>
+        </p>
+      </footer>
+    </Escenario>
+  );
+}
+
 function AvisoVisible({ aviso }: { aviso: Aviso }) {
   return (
-    <p className={aviso.tipo} role={aviso.tipo === "error" ? "alert" : "status"}>
+    <p className={`aviso ${aviso.tipo}`} role={aviso.tipo === "error" ? "alert" : "status"}>
       {aviso.texto}
     </p>
   );
@@ -100,7 +159,7 @@ function FormularioCodigo({
 
   return (
     <form
-      className="tarjeta"
+      className="formulario-codigo"
       action={(datos) =>
         iniciar(async () => {
           try {
@@ -113,27 +172,25 @@ function FormularioCodigo({
         })
       }
     >
-      <label>
-        Código de puesto
-        <input
-          name="codigo"
-          required
-          autoFocus
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          placeholder="ABC-234"
-          defaultValue={codigoInicial}
-          className="entrada-codigo"
-        />
-      </label>
+      <label htmlFor="codigo">Ingrese su código para votar:</label>
+      <input
+        id="codigo"
+        name="codigo"
+        required
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        placeholder="ABC-234"
+        defaultValue={codigoInicial}
+        className="entrada-codigo"
+      />
       {error && (
-        <p className="error" role="alert">
+        <p className="aviso error" role="alert">
           {error}
         </p>
       )}
-      <button type="submit" disabled={enviando}>
-        {enviando ? "Verificando…" : "Ingresar"}
+      <button type="submit" className="boton-pildora" disabled={enviando}>
+        {enviando ? "Verificando…" : "Ingresar a votar"}
       </button>
     </form>
   );
@@ -141,7 +198,6 @@ function FormularioCodigo({
 
 function SesionVotante({ votante, alSalir }: { votante: VotanteVisible; alSalir: (motivo?: Aviso) => void }) {
   const [pendientes, setPendientes] = useState<Pregunta[] | null>(null);
-  const [resultados, setResultados] = useState<Resultados[]>([]);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [sinConexion, setSinConexion] = useState(false);
 
@@ -149,10 +205,7 @@ function SesionVotante({ votante, alSalir }: { votante: VotanteVisible; alSalir:
     try {
       const r = await consultarVotacion(votante.codigo);
       setSinConexion(false);
-      if (r.ok) {
-        setPendientes(r.preguntas);
-        setResultados(r.resultados);
-      }
+      if (r.ok) setPendientes(r.preguntas);
       // El código dejó de ser válido (por ejemplo, fue invalidado).
       else alSalir({ tipo: "error", texto: r.error });
     } catch {
@@ -171,60 +224,66 @@ function SesionVotante({ votante, alSalir }: { votante: VotanteVisible; alSalir:
     };
   }, [actualizar]);
 
+  // Se vota una pregunta a la vez, en el orden en que se lanzaron.
+  const actual = pendientes?.[0];
+  const conImagenes = actual?.opciones.some((o) => o.imagen) ?? false;
+
   return (
-    <>
-      <div className="tarjeta identidad-votante">
-        <div>
-          <strong>{votante.grupo}</strong>
-          <span className="suave"> · Puesto {votante.puesto}</span>
-        </div>
-        <button type="button" className="secundario" onClick={() => alSalir()}>
-          Cambiar código
-        </button>
-      </div>
+    <Escenario fondo={conImagenes ? 3 : 2} className="sesion-votante">
+      <header className="cabecera-votante">
+        <Pildora>Está votando: {votante.grupo}</Pildora>
+        <Logos />
+      </header>
 
       {sinConexion && <AvisoVisible aviso={{ tipo: "error", texto: "Sin conexión con el servidor. Reintentando…" }} />}
       {aviso && <AvisoVisible aviso={aviso} />}
 
       {pendientes === null ? (
-        <p className="suave">Buscando preguntas…</p>
-      ) : pendientes.length === 0 ? (
-        <p className="tarjeta suave">No tienes preguntas pendientes. Esta pantalla se actualiza sola.</p>
+        <p className="tarjeta-diseno suave">Buscando preguntas…</p>
+      ) : !actual ? (
+        <div className="tarjeta-diseno sin-pendientes">
+          <p>No tienes preguntas pendientes.</p>
+          <p className="suave">Esta pantalla se actualiza sola cuando se lance una pregunta.</p>
+        </div>
       ) : (
-        pendientes.map((pregunta) => (
-          <TarjetaPregunta
-            key={pregunta.id}
-            pregunta={pregunta}
-            codigo={votante.codigo}
-            alTerminar={(resultado) => {
-              setAviso(resultado);
-              void actualizar();
-            }}
-          />
-        ))
+        <TarjetaPregunta
+          // La clave reinicia la elección y el carrusel al pasar a otra pregunta.
+          key={actual.id}
+          pregunta={actual}
+          restantes={pendientes.length - 1}
+          codigo={votante.codigo}
+          alTerminar={(resultado) => {
+            setAviso(resultado);
+            void actualizar();
+          }}
+        />
       )}
 
-      {resultados.length > 0 && (
-        <section className="tarjeta">
-          <h2>Resultados</h2>
-          {resultados.map((r) => (
-            <div key={r.preguntaId} className="resultado-votante">
-              <h3>{r.enunciado}</h3>
-              <ResultadosPregunta resultados={r} />
-            </div>
-          ))}
-        </section>
-      )}
-    </>
+      <footer className="pie-votante">
+        <Pildora className="votos-habilitados">
+          Puesto {votante.puesto} · Total de votos habilitados: {votante.votosHabilitados}
+        </Pildora>
+        <div className="enlaces-votante">
+          <Link href="/resultados" className="boton-pildora secundario">
+            Ver resultados
+          </Link>
+          <button type="button" className="boton-pildora secundario" onClick={() => alSalir()}>
+            Cambiar código
+          </button>
+        </div>
+      </footer>
+    </Escenario>
   );
 }
 
 function TarjetaPregunta({
   pregunta,
+  restantes,
   codigo,
   alTerminar,
 }: {
   pregunta: Pregunta;
+  restantes: number;
   codigo: string;
   alTerminar: (aviso: Aviso) => void;
 }) {
@@ -232,6 +291,7 @@ function TarjetaPregunta({
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, iniciar] = useTransition();
   const opcionElegida = pregunta.opciones.find((o) => o.id === elegida);
+  const conImagenes = pregunta.opciones.some((o) => o.imagen);
 
   function enviar() {
     if (!elegida) return;
@@ -255,46 +315,129 @@ function TarjetaPregunta({
   }
 
   return (
-    <section className="tarjeta pregunta-votante">
-      <h2>{pregunta.enunciado}</h2>
-      <fieldset disabled={confirmando || enviando} className="opciones-votante">
-        <legend className="suave">Elige una opción</legend>
-        {pregunta.opciones.map((opcion) => (
-          <label key={opcion.id} className={`opcion-votante${elegida === opcion.id ? " elegida" : ""}`}>
-            <input
-              type="radio"
-              name={`pregunta-${pregunta.id}`}
-              value={opcion.id}
-              checked={elegida === opcion.id}
-              onChange={() => setElegida(opcion.id)}
-            />
-            <span className="contenido-opcion">
-              {opcion.imagen && <ImagenOpcion src={opcion.imagen} />}
-              {opcion.texto}
-            </span>
-          </label>
-        ))}
-      </fieldset>
-
-      {!confirmando ? (
-        <button type="button" disabled={!elegida} onClick={() => setConfirmando(true)}>
-          Votar
-        </button>
-      ) : (
-        <div className="confirmacion">
-          <p>
-            ¿Confirmas tu voto por <strong>{opcionElegida?.texto}</strong>? No se podrá cambiar.
+    <section className="pregunta-votante" aria-labelledby={`enunciado-${pregunta.id}`}>
+      <div className="tarjeta-diseno tarjeta-enunciado">
+        <p className="etiqueta-pregunta">Pregunta</p>
+        <h2 id={`enunciado-${pregunta.id}`}>{pregunta.enunciado}</h2>
+        {restantes > 0 && (
+          <p className="suave">
+            Después de esta {restantes === 1 ? "queda 1 pregunta" : `quedan ${restantes} preguntas`}.
           </p>
-          <div className="fila-botones">
-            <button type="button" className="secundario" disabled={enviando} onClick={() => setConfirmando(false)}>
-              Volver
-            </button>
-            <button type="button" disabled={enviando} onClick={enviar}>
-              {enviando ? "Enviando…" : "Confirmar voto"}
-            </button>
+        )}
+      </div>
+
+      <div className="columna-opciones">
+        {conImagenes ? (
+          <CarruselOpciones
+            pregunta={pregunta}
+            elegida={elegida}
+            deshabilitado={confirmando || enviando}
+            alElegir={setElegida}
+          />
+        ) : (
+          <fieldset disabled={confirmando || enviando} className="opciones-votante">
+            <legend className="solo-lectores">Elige una opción</legend>
+            {pregunta.opciones.map((opcion) => (
+              <label key={opcion.id} className={`opcion-votante${elegida === opcion.id ? " elegida" : ""}`}>
+                <input
+                  type="radio"
+                  name={`pregunta-${pregunta.id}`}
+                  value={opcion.id}
+                  checked={elegida === opcion.id}
+                  onChange={() => setElegida(opcion.id)}
+                />
+                <span>{opcion.texto}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+
+        {!confirmando ? (
+          <button type="button" className="boton-pildora" disabled={!elegida} onClick={() => setConfirmando(true)}>
+            {elegida ? "Votar" : "Elige una opción"}
+          </button>
+        ) : (
+          <div className="confirmacion tarjeta-diseno">
+            <p>
+              ¿Confirmas tu voto por <strong>{opcionElegida?.texto}</strong>? No se podrá cambiar.
+            </p>
+            <div className="fila-botones">
+              <button
+                type="button"
+                className="boton-pildora secundario"
+                disabled={enviando}
+                onClick={() => setConfirmando(false)}
+              >
+                Volver
+              </button>
+              <button type="button" className="boton-pildora" disabled={enviando} onClick={enviar}>
+                {enviando ? "Enviando…" : "Confirmar voto"}
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
+  );
+}
+
+/**
+ * Una opción a la vez, con su imagen grande: se pasa con las flechas o deslizando el dedo,
+ * y se elige tocando el nombre.
+ */
+function CarruselOpciones({
+  pregunta,
+  elegida,
+  deshabilitado,
+  alElegir,
+}: {
+  pregunta: Pregunta;
+  elegida: string | null;
+  deshabilitado: boolean;
+  alElegir: (opcionId: string) => void;
+}) {
+  const [indice, setIndice] = useState(0);
+  const inicioToque = useRef<number | null>(null);
+  const total = pregunta.opciones.length;
+  const opcion = pregunta.opciones[indice];
+  const mover = (delta: number) => setIndice((i) => (i + delta + total) % total);
+
+  return (
+    <div
+      className="carrusel"
+      onTouchStart={(e) => {
+        inicioToque.current = e.touches[0].clientX;
+      }}
+      onTouchEnd={(e) => {
+        if (inicioToque.current === null) return;
+        const desplazamiento = e.changedTouches[0].clientX - inicioToque.current;
+        inicioToque.current = null;
+        if (Math.abs(desplazamiento) > 40) mover(desplazamiento < 0 ? 1 : -1);
+      }}
+    >
+      <div className="marco-carrusel">
+        <button type="button" className="flecha" aria-label="Opción anterior" onClick={() => mover(-1)}>
+          ←
+        </button>
+        <div className="imagen-carrusel">
+          {opcion.imagen ? <ImagenOpcion src={opcion.imagen} /> : <p className="sin-imagen">{opcion.texto}</p>}
+        </div>
+        <button type="button" className="flecha" aria-label="Opción siguiente" onClick={() => mover(1)}>
+          →
+        </button>
+      </div>
+      <button
+        type="button"
+        className={`boton-pildora nombre-opcion${elegida === opcion.id ? " elegida" : ""}`}
+        aria-pressed={elegida === opcion.id}
+        disabled={deshabilitado}
+        onClick={() => alElegir(opcion.id)}
+      >
+        {elegida === opcion.id ? `✓ ${opcion.texto}` : opcion.texto}
+      </button>
+      <p className="suave contador-carrusel" aria-live="polite">
+        Opción {indice + 1} de {total} · toca el nombre para elegirla
+      </p>
+    </div>
   );
 }

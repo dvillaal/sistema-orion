@@ -1,13 +1,6 @@
-import type { Metadata } from "next";
-import { PantallaVotacion } from "./pantalla-votacion";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Votar · Sistema Orión" };
-
+/** La votación ahora empieza en el inicio; se conserva la ruta por si alguien la tiene guardada. */
 export default function Votar() {
-  return (
-    <main className="pantalla-votante">
-      <h1>Votación</h1>
-      <PantallaVotacion />
-    </main>
-  );
+  redirect("/");
 }

@@ -1,27 +1,15 @@
+/* Paleta del diseño «Plataforma» (Canva): azul noche, tarjetas azules y naranja. */
 :root {
-  --fondo: #f7f7f5;
-  --superficie: #ffffff;
-  --texto: #1c1c1a;
-  --texto-suave: #5f5f5a;
-  --borde: #d9d9d4;
-  --acento: #1f5f8b;
+  --fondo: #051a3d;
+  --superficie: #0e326d;
+  --texto: #ffffff;
+  --texto-suave: #c3cde3;
+  --borde: #2d4f8f;
+  --acento: #f7900f;
   --acento-texto: #ffffff;
-  --error: #b42318;
-  --exito: #067647;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: #141413;
-    --superficie: #1f1f1d;
-    --texto: #ececea;
-    --texto-suave: #a3a39d;
-    --borde: #3a3a36;
-    --acento: #6fb1e0;
-    --acento-texto: #0b1a24;
-    --error: #f97066;
-    --exito: #47cd89;
-  }
+  --error: #ffb4a8;
+  --exito: #7ee2a8;
+  color-scheme: dark;
 }
 
 * {
@@ -34,7 +22,7 @@ body {
   min-height: 100dvh;
   background: var(--fondo);
   color: var(--texto);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--fuente), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
 }
 
@@ -307,6 +295,7 @@ button.secundario {
     --texto: #000000;
     --texto-suave: #444444;
     --borde: #888888;
+    color-scheme: light;
   }
 
   .no-imprimir {
@@ -604,4 +593,582 @@ main.proyeccion {
 .proyeccion .imagen-opcion.miniatura {
   width: 9rem;
   height: 9rem;
+}
+
+/* Diseño "Plataforma": pantallas del votante y resultados públicos */
+.escenario {
+  min-height: 100dvh;
+  background-color: var(--fondo);
+  background-size: cover;
+  background-position: center bottom;
+  background-attachment: fixed;
+}
+
+main.diseno {
+  max-width: 78rem;
+  padding: 2.5rem 2rem;
+  gap: 1.5rem;
+}
+
+.naranja {
+  color: var(--acento);
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pildora {
+  align-self: flex-start;
+  background: var(--acento);
+  color: var(--acento-texto);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  border-radius: 999px;
+  padding: 0.45rem 1.5rem;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.boton-pildora {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.7rem 1.75rem;
+  border-radius: 999px;
+  background: var(--acento);
+  color: var(--acento-texto);
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-decoration: none;
+  border: 2px solid var(--acento);
+}
+
+.boton-pildora.secundario {
+  background: transparent;
+  color: var(--texto);
+  border-color: var(--acento);
+}
+
+.boton-pildora:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tarjeta-diseno {
+  background: var(--superficie);
+  border-radius: 1.75rem;
+  padding: 1.5rem 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.logos {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+}
+
+.aviso {
+  border-radius: 1rem;
+  padding: 0.75rem 1rem;
+  background: rgb(5 26 61 / 0.85);
+  font-weight: 500;
+}
+
+.aviso.exito {
+  border: 2px solid var(--exito);
+}
+
+.aviso.error {
+  border: 2px solid var(--error);
+}
+
+.enlace-discreto {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+/* Inicio */
+main.portada {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "foto ingreso"
+    "foto marca"
+    "pie creditos";
+  align-content: center;
+  column-gap: 4rem;
+  row-gap: 1.75rem;
+}
+
+.foto-portada {
+  grid-area: foto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 1.75rem;
+  align-self: center;
+}
+
+.ingreso-portada {
+  grid-area: ingreso;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-self: end;
+}
+
+.titulo-arr {
+  font-size: clamp(3.5rem, 9vw, 7.5rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+}
+
+.formulario-codigo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.formulario-codigo label {
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+
+.formulario-codigo .entrada-codigo {
+  background: var(--acento);
+  color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  padding: 0.9rem 1.75rem;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 1.75rem;
+  letter-spacing: 0.12em;
+  text-align: left;
+}
+
+.formulario-codigo .entrada-codigo::placeholder {
+  color: rgb(255 255 255 / 0.6);
+}
+
+.formulario-codigo .entrada-codigo:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.formulario-codigo .boton-pildora {
+  align-self: flex-start;
+}
+
+.marca-portada {
+  grid-area: marca;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.marca-orion {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.nombre-sistema {
+  font-size: clamp(2.25rem, 4.5vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1.05;
+  padding-right: 1rem;
+  border-right: 2px solid var(--texto);
+}
+
+.lema-sistema {
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.pie-portada {
+  grid-area: pie;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  font-size: 1.15rem;
+}
+
+.creditos {
+  grid-area: creditos;
+  align-self: end;
+  justify-self: end;
+  max-width: 22rem;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+/* Votación */
+.cabecera-votante {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.cabecera-votante .logos {
+  max-width: 26rem;
+}
+
+.pregunta-votante {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2rem 4rem;
+  align-items: start;
+}
+
+.tarjeta-enunciado {
+  min-height: 22rem;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 2.5rem;
+}
+
+.etiqueta-pregunta {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 1.2rem;
+}
+
+.tarjeta-enunciado h2 {
+  font-weight: 400;
+  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+  line-height: 1.25;
+}
+
+.columna-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.columna-opciones > .boton-pildora {
+  width: 100%;
+}
+
+.opciones-votante {
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.opcion-votante {
+  position: relative;
+  flex-direction: row;
+  justify-content: center;
+  text-align: center;
+  background: var(--superficie);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  padding: 0.85rem 1.5rem;
+  font-weight: 500;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.opcion-votante input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.opcion-votante:has(input:focus-visible) {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.opcion-votante.elegida {
+  background: var(--acento);
+  border-color: #ffffff;
+  outline: none;
+  font-weight: 700;
+}
+
+.sin-pendientes {
+  text-align: center;
+  font-size: 1.2rem;
+  padding: 3rem 1.5rem;
+}
+
+.pie-votante {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.votos-habilitados {
+  font-style: italic;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.enlaces-votante {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Carrusel de opciones con imagen */
+.carrusel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.marco-carrusel {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.imagen-carrusel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.imagen-carrusel .imagen-opcion {
+  width: 100%;
+  max-height: 24rem;
+  object-fit: contain;
+  border-radius: 1rem;
+  background: rgb(5 26 61 / 0.6);
+}
+
+.sin-imagen {
+  width: 100%;
+  min-height: 14rem;
+  display: grid;
+  place-items: center;
+  background: var(--superficie);
+  border-radius: 1rem;
+  font-size: 1.4rem;
+  text-align: center;
+  padding: 1rem;
+}
+
+.flecha {
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--fondo);
+  font-size: 1.6rem;
+  font-weight: 700;
+  padding: 0;
+}
+
+.nombre-opcion {
+  width: 100%;
+  text-transform: uppercase;
+  font-weight: 500;
+  font-size: 1.3rem;
+}
+
+.nombre-opcion.elegida {
+  border-color: #ffffff;
+  font-weight: 700;
+}
+
+.contador-carrusel {
+  font-size: 0.95rem;
+}
+
+/* Resultados públicos */
+main.pagina-resultados {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 2rem 4rem;
+  align-items: start;
+}
+
+.columna-resultados {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.resultado-publico h2 {
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+
+.resultado-publico .barra {
+  height: 0.7rem;
+  background: rgb(255 255 255 / 0.15);
+}
+
+.columna-foto {
+  position: sticky;
+  top: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.foto-resultados {
+  width: 100%;
+  height: auto;
+  max-height: 70dvh;
+  object-fit: cover;
+  border-radius: 1.75rem;
+}
+
+/* Celular: todo en una columna */
+@media (max-width: 760px) {
+  .escenario {
+    background-attachment: scroll;
+    background-position: center;
+  }
+
+  main.diseno {
+    padding: 1.25rem 1rem 2rem;
+    gap: 1.25rem;
+  }
+
+  main.portada {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "ingreso"
+      "marca"
+      "foto"
+      "pie"
+      "creditos";
+    row-gap: 1.5rem;
+    align-content: start;
+  }
+
+  .titulo-arr {
+    text-align: center;
+  }
+
+  .formulario-codigo label {
+    font-size: 1.1rem;
+    text-align: center;
+  }
+
+  .formulario-codigo .entrada-codigo {
+    text-align: center;
+    font-size: 1.5rem;
+  }
+
+  .formulario-codigo .boton-pildora,
+  .marca-portada .boton-pildora {
+    align-self: stretch;
+  }
+
+  .marca-portada {
+    align-items: stretch;
+  }
+
+  .marca-orion {
+    justify-content: center;
+  }
+
+  .foto-portada {
+    aspect-ratio: 4 / 3;
+  }
+
+  .pie-portada {
+    align-items: center;
+    text-align: center;
+    font-size: 1rem;
+  }
+
+  .creditos {
+    justify-self: center;
+    text-align: center;
+  }
+
+  .cabecera-votante {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .cabecera-votante .logos {
+    max-width: 18rem;
+    margin: 0 auto;
+  }
+
+  .pildora {
+    align-self: stretch;
+    text-align: center;
+    font-size: 1rem;
+    padding: 0.45rem 1rem;
+  }
+
+  .pregunta-votante {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .tarjeta-enunciado {
+    min-height: 0;
+    padding: 1.25rem 1.25rem 1.5rem;
+  }
+
+  .opcion-votante,
+  .nombre-opcion {
+    font-size: 1.15rem;
+  }
+
+  .flecha {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .imagen-carrusel .imagen-opcion {
+    max-height: 18rem;
+  }
+
+  .pie-votante,
+  .enlaces-votante {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .enlaces-votante .boton-pildora {
+    width: 100%;
+  }
+
+  main.pagina-resultados {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .columna-foto {
+    position: static;
+  }
+
+  .foto-resultados {
+    max-height: 14rem;
+  }
 }

@@ -8,7 +8,7 @@ import { motorServidor } from "@/lib/motor-servidor";
  * y el motor lo valida en el servidor. Ninguna respuesta revela qué opción se eligió.
  */
 
-export type VotanteVisible = { codigo: string; grupo: string; puesto: number };
+export type VotanteVisible = { codigo: string; grupo: string; puesto: number; votosHabilitados: number };
 
 type Resultado<T> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -23,8 +23,18 @@ async function conErroresDeDominio<T>(fn: () => Promise<T>): Promise<Resultado<T
 
 export async function ingresarVotante(codigo: string): Promise<Resultado<{ votante: VotanteVisible }>> {
   return conErroresDeDominio(async () => {
-    const votante = await motorServidor().ingresar(codigo);
-    return { votante: { codigo: votante.codigo, grupo: votante.grupo.nombre, puesto: votante.puesto.numero } };
+    const motor = motorServidor();
+    const votante = await motor.ingresar(codigo);
+    // Solo para mostrar: los votos habilitados del grupo al ingresar.
+    const grupo = (await motor.listarGrupos()).find((g) => g.id === votante.grupo.id);
+    return {
+      votante: {
+        codigo: votante.codigo,
+        grupo: votante.grupo.nombre,
+        puesto: votante.puesto.numero,
+        votosHabilitados: grupo?.votosHabilitados ?? 0,
+      },
+    };
   });
 }
 
