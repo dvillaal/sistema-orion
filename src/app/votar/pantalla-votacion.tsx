@@ -261,7 +261,8 @@ function SesionVotante({ votante, alSalir }: { votante: VotanteVisible; alSalir:
 
       <footer className="pie-votante">
         <Pildora className="votos-habilitados">
-          Puesto {votante.puesto} · Total de votos habilitados: {votante.votosHabilitados}
+          Puesto {votante.puesto} · <span className="solo-pc">Total de </span>votos habilitados:{" "}
+          {votante.votosHabilitados}
         </Pildora>
         <div className="enlaces-votante">
           <Link href="/resultados" className="boton-pildora secundario">
