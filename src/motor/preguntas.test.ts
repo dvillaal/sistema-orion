@@ -112,14 +112,31 @@ describe("eliminar preguntas", () => {
     expect(await motor.listarPreguntas()).toEqual([]);
   });
 
-  it("una pregunta lanzada o cerrada no se puede eliminar", async () => {
+  it("una pregunta abierta no se puede eliminar: primero se cierra", async () => {
     const { motor, pregunta } = await borradorConOpciones("Bogotá", "Cali");
     await motor.lanzarPregunta(pregunta.id);
 
-    await expect(motor.eliminarPregunta(pregunta.id)).rejects.toThrow(/Borrador/);
-    await motor.cerrarPregunta(pregunta.id);
-    await expect(motor.eliminarPregunta(pregunta.id)).rejects.toThrow(/Borrador/);
+    await expect(motor.eliminarPregunta(pregunta.id)).rejects.toThrow(/ciérrala/);
     expect(await motor.listarPreguntas()).toHaveLength(1);
+  });
+
+  it("elimina una pregunta cerrada junto con sus votos: deja de tener resultados", async () => {
+    const motor = crearMotor(crearRepositorioEnMemoria(), { generarCodigo: () => "HAL-111" });
+    const halcones = await motor.registrarGrupo({ nombre: "Halcones", votosHabilitados: 1 });
+    const errada = await motor.crearPregunta({ enunciado: "¿Sede?", opciones: ["Bogotá", "Cali"] });
+    const acta = await motor.crearPregunta({ enunciado: "¿Acta?", opciones: ["Sí", "No"] });
+    for (const p of [errada, acta]) {
+      await motor.lanzarPregunta(p.id);
+      await motor.emitirVoto({ codigo: "HAL-111", preguntaId: p.id, opcionId: p.opciones[0].id });
+      await motor.cerrarPregunta(p.id);
+    }
+
+    await motor.eliminarPregunta(errada.id);
+
+    expect((await motor.listarPreguntas()).map((p) => p.enunciado)).toEqual(["¿Acta?"]);
+    expect((await motor.resultadosDePreguntasCerradas()).map((r) => r.enunciado)).toEqual(["¿Acta?"]);
+    // Los votos de la eliminada desaparecen; los de las demás se conservan.
+    await expect(motor.eliminarGrupo(halcones.id)).rejects.toThrow(/ya votó/);
   });
 });
 

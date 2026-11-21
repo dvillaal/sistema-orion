@@ -212,10 +212,9 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
     },
 
     async eliminarPregunta(id) {
-      // El filtro por estado hace el borrado atómico frente a un lanzamiento simultáneo.
-      const { data, error } = await db.from("preguntas").delete().eq("id", id).eq("estado", "borrador").select("id");
+      const { data, error } = await db.rpc("eliminar_pregunta", { p_pregunta_id: id });
       if (error) throw new Error(`No se pudo eliminar la pregunta: ${error.message}`);
-      return data.length === 1;
+      return data === true;
     },
 
     async lanzarPregunta(id, votosHabilitadosAlLanzar) {

@@ -163,8 +163,9 @@ export function crearRepositorioEnMemoria(): Repositorio {
     async eliminarPregunta(id) {
       await cederTurno();
       const indice = preguntas.findIndex((p) => p.id === id);
-      if (preguntas[indice]?.estado !== "borrador") return false;
+      if (indice === -1 || preguntas[indice].estado === "abierta") return false;
       preguntas.splice(indice, 1);
+      for (let i = votos.length - 1; i >= 0; i--) if (votos[i].preguntaId === id) votos.splice(i, 1);
       return true;
     },
 

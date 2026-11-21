@@ -115,7 +115,7 @@ export interface Repositorio {
     enunciado: string;
     opciones: { id?: string; texto: string; orden: number }[];
   }): Promise<boolean>;
-  /** Elimina la pregunta con sus opciones, de forma atómica: solo si sigue en Borrador. */
+  /** Elimina la pregunta con sus opciones y votos, de forma atómica: solo si no está Abierta. */
   eliminarPregunta(id: string): Promise<boolean>;
   /** Pasa la pregunta de Abierta a Cerrada de forma atómica. Devuelve false si no estaba Abierta. */
   cerrarPregunta(id: string, cerradaEn: string): Promise<boolean>;

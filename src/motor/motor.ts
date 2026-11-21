@@ -72,7 +72,10 @@ export interface Motor {
    * Borrador. Las opciones que se conservan mantienen su imagen.
    */
   editarPregunta(edicion: EdicionPregunta): Promise<void>;
-  /** Elimina una pregunta en Borrador. Una pregunta lanzada o cerrada no se elimina. */
+  /**
+   * Elimina una pregunta en Borrador o Cerrada, con sus opciones, imágenes y votos; sus resultados
+   * desaparecen. Es irreversible. Una pregunta abierta no se elimina: primero se cierra.
+   */
   eliminarPregunta(preguntaId: string): Promise<void>;
   /**
    * Crea un Borrador nuevo e independiente con el mismo enunciado, opciones e imágenes (copiadas),
@@ -142,7 +145,9 @@ function mismoNombre(a: string, b: string): boolean {
 
 const CODIGO_NO_VALIDO = "Ese código de puesto no es válido. Revísalo o pide uno nuevo a los administradores.";
 
-const SOLO_EN_BORRADOR = "Solo se puede editar o eliminar una pregunta mientras está en Borrador.";
+const SOLO_EN_BORRADOR = "Solo se puede editar una pregunta mientras está en Borrador.";
+
+const ELIMINAR_ABIERTA = "La pregunta está abierta: ciérrala primero y luego elimínala.";
 
 const GRUPO_NO_EXISTE = "El grupo no existe.";
 
@@ -425,9 +430,9 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
 
     async eliminarPregunta(preguntaId) {
       const pregunta = await preguntaExistente(preguntaId);
-      if (pregunta.estado !== "borrador") throw new ErrorDeDominio(SOLO_EN_BORRADOR);
+      if (pregunta.estado === "abierta") throw new ErrorDeDominio(ELIMINAR_ABIERTA);
       // Se lanzó mientras se eliminaba.
-      if (!(await repositorio.eliminarPregunta(preguntaId))) throw new ErrorDeDominio(SOLO_EN_BORRADOR);
+      if (!(await repositorio.eliminarPregunta(preguntaId))) throw new ErrorDeDominio(ELIMINAR_ABIERTA);
       await borrarImagenesSinUso(pregunta.opciones);
     },
 

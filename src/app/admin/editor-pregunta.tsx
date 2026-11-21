@@ -166,6 +166,44 @@ function FormularioEdicion({
   );
 }
 
+/** Elimina una pregunta cerrada (por ejemplo, lanzada por error) con sus votos, tras confirmar. */
+export function BotonEliminarCerrada({ preguntaId }: { preguntaId: string }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const { error, enviando, enviar, limpiar } = useAccion();
+
+  if (!confirmando) {
+    return (
+      <button type="button" className="secundario" onClick={() => setConfirmando(true)}>
+        Eliminar
+      </button>
+    );
+  }
+
+  return (
+    <form action={enviar(eliminarPregunta)} className="confirmacion">
+      <input type="hidden" name="preguntaId" value={preguntaId} />
+      <p>¿Eliminar esta pregunta con todos sus votos? Sus resultados desaparecen y no se puede deshacer.</p>
+      <MensajeError error={error} />
+      <div className="fila-botones">
+        <button
+          type="button"
+          className="secundario"
+          disabled={enviando}
+          onClick={() => {
+            limpiar();
+            setConfirmando(false);
+          }}
+        >
+          Cancelar
+        </button>
+        <button type="submit" disabled={enviando}>
+          {enviando ? "Eliminando…" : "Sí, eliminar"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 /** Crea un Borrador nuevo con el mismo enunciado, opciones e imágenes (para una segunda vuelta). */
 export function BotonDuplicar({ preguntaId }: { preguntaId: string }) {
   const [hecho, setHecho] = useState(false);

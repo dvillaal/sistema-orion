@@ -5,7 +5,7 @@ import { TextoVotosEmitidos } from "../componentes/texto-votos-emitidos";
 import { BotonCerrar } from "./boton-cerrar";
 import { BotonLanzar } from "./boton-lanzar";
 import { EditorImagenOpcion } from "./editor-imagen-opcion";
-import { BotonDuplicar, EditorPregunta } from "./editor-pregunta";
+import { BotonDuplicar, BotonEliminarCerrada, EditorPregunta } from "./editor-pregunta";
 
 const ETIQUETA_ESTADO: Record<EstadoPregunta, string> = {
   borrador: "Borrador",
@@ -68,6 +68,7 @@ export function ListaPreguntas({
                 {pregunta.estado === "borrador" && <BotonLanzar preguntaId={pregunta.id} />}
                 {pregunta.estado === "abierta" && <BotonCerrar preguntaId={pregunta.id} />}
                 <BotonDuplicar preguntaId={pregunta.id} />
+                {pregunta.estado === "cerrada" && <BotonEliminarCerrada preguntaId={pregunta.id} />}
               </li>
             );
           })}
