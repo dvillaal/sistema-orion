@@ -288,17 +288,26 @@ function TarjetaPregunta({
   codigo: string;
   alTerminar: (aviso: Aviso) => void;
 }) {
-  const [elegida, setElegida] = useState<string | null>(null);
+  const [elegidas, setElegidas] = useState<string[]>([]);
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, iniciar] = useTransition();
-  const opcionElegida = pregunta.opciones.find((o) => o.id === elegida);
+  // En el orden de la pregunta, no en el que se tocaron.
+  const opcionesElegidas = pregunta.opciones.filter((o) => elegidas.includes(o.id));
   const conImagenes = pregunta.opciones.some((o) => o.imagen);
+  const hayEleccion = elegidas.length > 0;
+
+  function alternar(opcionId: string) {
+    if (!pregunta.multiple) return setElegidas([opcionId]);
+    setElegidas((actuales) =>
+      actuales.includes(opcionId) ? actuales.filter((id) => id !== opcionId) : [...actuales, opcionId],
+    );
+  }
 
   function enviar() {
-    if (!elegida) return;
+    if (!hayEleccion) return;
     iniciar(async () => {
       try {
-        const r = await votar({ codigo, preguntaId: pregunta.id, opcionId: elegida });
+        const r = await votar({ codigo, preguntaId: pregunta.id, opcionIds: opcionesElegidas.map((o) => o.id) });
         alTerminar(
           r.ok
             ? { tipo: "exito", texto: `Tu voto en «${pregunta.enunciado}» fue registrado.` }
@@ -320,6 +329,7 @@ function TarjetaPregunta({
       <div className="tarjeta-diseno tarjeta-enunciado">
         <p className="etiqueta-pregunta">Pregunta</p>
         <h2 id={`enunciado-${pregunta.id}`}>{pregunta.enunciado}</h2>
+        {pregunta.multiple && <p className="suave">Puedes elegir varias opciones.</p>}
         {restantes > 0 && (
           <p className="suave">
             Después de esta {restantes === 1 ? "queda 1 pregunta" : `quedan ${restantes} preguntas`}.
@@ -331,21 +341,24 @@ function TarjetaPregunta({
         {conImagenes ? (
           <CarruselOpciones
             pregunta={pregunta}
-            elegida={elegida}
+            elegidas={elegidas}
             deshabilitado={confirmando || enviando}
-            alElegir={setElegida}
+            alElegir={alternar}
           />
         ) : (
           <fieldset disabled={confirmando || enviando} className="opciones-votante">
-            <legend className="solo-lectores">Elige una opción</legend>
+            <legend className="solo-lectores">{pregunta.multiple ? "Elige una o varias opciones" : "Elige una opción"}</legend>
             {pregunta.opciones.map((opcion) => (
-              <label key={opcion.id} className={`opcion-votante${elegida === opcion.id ? " elegida" : ""}`}>
+              <label
+                key={opcion.id}
+                className={`opcion-votante${elegidas.includes(opcion.id) ? " elegida" : ""}`}
+              >
                 <input
-                  type="radio"
+                  type={pregunta.multiple ? "checkbox" : "radio"}
                   name={`pregunta-${pregunta.id}`}
                   value={opcion.id}
-                  checked={elegida === opcion.id}
-                  onChange={() => setElegida(opcion.id)}
+                  checked={elegidas.includes(opcion.id)}
+                  onChange={() => alternar(opcion.id)}
                 />
                 <span>{opcion.texto}</span>
               </label>
@@ -354,13 +367,14 @@ function TarjetaPregunta({
         )}
 
         {!confirmando ? (
-          <button type="button" className="boton-pildora" disabled={!elegida} onClick={() => setConfirmando(true)}>
-            {elegida ? "Votar" : "Elige una opción"}
+          <button type="button" className="boton-pildora" disabled={!hayEleccion} onClick={() => setConfirmando(true)}>
+            {hayEleccion ? "Votar" : pregunta.multiple ? "Elige una o varias opciones" : "Elige una opción"}
           </button>
         ) : (
           <div className="confirmacion tarjeta-diseno">
             <p>
-              ¿Confirmas tu voto por <strong>{opcionElegida?.texto}</strong>? No se podrá cambiar.
+              ¿Confirmas tu voto por <strong>{opcionesElegidas.map((o) => o.texto).join(", ")}</strong>? No se podrá
+              cambiar.
             </p>
             <div className="fila-botones">
               <button
@@ -388,12 +402,12 @@ function TarjetaPregunta({
  */
 function CarruselOpciones({
   pregunta,
-  elegida,
+  elegidas,
   deshabilitado,
   alElegir,
 }: {
   pregunta: Pregunta;
-  elegida: string | null;
+  elegidas: string[];
   deshabilitado: boolean;
   alElegir: (opcionId: string) => void;
 }) {
@@ -401,6 +415,7 @@ function CarruselOpciones({
   const inicioToque = useRef<number | null>(null);
   const total = pregunta.opciones.length;
   const opcion = pregunta.opciones[indice];
+  const elegida = elegidas.includes(opcion.id);
   const mover = (delta: number) => setIndice((i) => (i + delta + total) % total);
 
   return (
@@ -429,15 +444,18 @@ function CarruselOpciones({
       </div>
       <button
         type="button"
-        className={`boton-pildora nombre-opcion${elegida === opcion.id ? " elegida" : ""}`}
-        aria-pressed={elegida === opcion.id}
+        className={`boton-pildora nombre-opcion${elegida ? " elegida" : ""}`}
+        aria-pressed={elegida}
         disabled={deshabilitado}
         onClick={() => alElegir(opcion.id)}
       >
-        {elegida === opcion.id ? `✓ ${opcion.texto}` : opcion.texto}
+        {elegida ? `✓ ${opcion.texto}` : opcion.texto}
       </button>
       <p className="suave contador-carrusel" aria-live="polite">
-        Opción {indice + 1} de {total} · toca el nombre para elegirla
+        Opción {indice + 1} de {total} ·{" "}
+        {pregunta.multiple
+          ? `toca el nombre para elegirla o quitarla (${elegidas.length} elegida${elegidas.length === 1 ? "" : "s"})`
+          : "toca el nombre para elegirla"}
       </p>
     </div>
   );

@@ -28,6 +28,7 @@ export interface PreguntaGuardada {
   id: string;
   enunciado: string;
   estado: EstadoPregunta;
+  multiple: boolean;
   opciones: OpcionGuardada[];
   /** Fecha y hora del cierre en ISO 8601 (solo en las cerradas). */
   cerradaEn?: string;
@@ -54,7 +55,8 @@ export type ResultadoInsertarVoto =
   | "registrado"
   | "pregunta_no_abierta"
   | "sin_votos_habilitados"
-  | "puesto_invalidado";
+  | "puesto_invalidado"
+  | "opciones_no_validas";
 
 /** Puesto por crear: el motor elige su número dentro del grupo y su código. */
 export interface PuestoNuevo {
@@ -104,7 +106,7 @@ export interface Repositorio {
    * de forma atómica. Devuelve false si la pregunta ya no estaba en Borrador.
    */
   lanzarPregunta(id: string, votosHabilitadosAlLanzar: PreguntaGuardada["votosHabilitadosAlLanzar"]): Promise<boolean>;
-  insertarPregunta(nueva: { enunciado: string; opciones: { texto: string; orden: number }[] }): Promise<PreguntaGuardada>;
+  insertarPregunta(nueva: { enunciado: string; multiple: boolean; opciones: { texto: string; orden: number }[] }): Promise<PreguntaGuardada>;
   /**
    * Reemplaza el enunciado y las opciones de forma atómica: solo si la pregunta sigue en Borrador.
    * Las opciones con id se actualizan, las nuevas se crean y las que no aparecen se eliminan.
@@ -119,7 +121,7 @@ export interface Repositorio {
   eliminarPregunta(id: string): Promise<boolean>;
   /** Pasa la pregunta de Abierta a Cerrada de forma atómica. Devuelve false si no estaba Abierta. */
   cerrarPregunta(id: string, cerradaEn: string): Promise<boolean>;
-  /** Votos emitidos por cada grupo en la pregunta (grupoId → cantidad). No dice qué votaron. */
+  /** Votos emitidos por cada grupo en la pregunta (grupoId → puestos que votaron). No dice qué votaron. */
   votosEmitidosPorGrupo(preguntaId: string): Promise<Map<string, number>>;
   /** Guarda el archivo de imagen de una opción y devuelve su ruta en el almacenamiento. */
   subirImagen(imagen: { preguntaId: string; opcionId: string; contenido: Uint8Array; tipo: TipoDeImagen }): Promise<string>;
@@ -145,6 +147,7 @@ export interface Repositorio {
     puestoId: string;
     grupoId: string;
     preguntaId: string;
-    opcionId: string;
+    /** Una sola, salvo en preguntas de selección múltiple. */
+    opcionIds: string[];
   }): Promise<ResultadoInsertarVoto>;
 }

@@ -55,7 +55,8 @@ export async function consultarVotacion(
 export async function votar(voto: {
   codigo: string;
   preguntaId: string;
-  opcionId: string;
+  /** Una sola, salvo en preguntas de selección múltiple. */
+  opcionIds: string[];
 }): Promise<Resultado<object>> {
   return conErroresDeDominio(async () => {
     await motorServidor().emitirVoto(voto);

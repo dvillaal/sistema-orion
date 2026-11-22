@@ -38,6 +38,7 @@ export function ListaPreguntas({
               <li key={pregunta.id}>
                 <div className="encabezado-seccion">
                   <strong>{pregunta.enunciado}</strong>
+                  {pregunta.multiple && <span className="suave">Selección múltiple</span>}
                   <span className={`estado estado-${pregunta.estado}`}>{ETIQUETA_ESTADO[pregunta.estado]}</span>
                 </div>
 

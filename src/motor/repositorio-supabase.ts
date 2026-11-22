@@ -22,13 +22,14 @@ interface FilaPregunta {
   id: string;
   enunciado: string;
   estado: EstadoPregunta;
+  multiple: boolean;
   cerrada_en: string | null;
   opciones: { id: string; texto: string; orden: number; imagen_ruta: string | null }[];
   votos_habilitados_al_lanzar: { grupo_id: string; votos_habilitados: number }[];
 }
 
 const COLUMNAS_PREGUNTA =
-  "id, enunciado, estado, cerrada_en, opciones (id, texto, orden, imagen_ruta), votos_habilitados_al_lanzar (grupo_id, votos_habilitados)";
+  "id, enunciado, estado, multiple, cerrada_en, opciones (id, texto, orden, imagen_ruta), votos_habilitados_al_lanzar (grupo_id, votos_habilitados)";
 
 const BUCKET_IMAGENES = "imagenes-opciones";
 
@@ -38,6 +39,7 @@ function aPreguntaGuardada(fila: FilaPregunta, urlPublica: (ruta: string) => str
     id: fila.id,
     enunciado: fila.enunciado,
     estado: fila.estado,
+    multiple: fila.multiple === true,
     // Postgres la devuelve con su propio formato ("+00:00"); se normaliza a ISO 8601.
     ...(fila.cerrada_en && { cerradaEn: new Date(fila.cerrada_en).toISOString() }),
     opciones: fila.opciones.map(({ imagen_ruta, ...o }) => ({
@@ -83,12 +85,20 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
     return db.from("preguntas").select(COLUMNAS_PREGUNTA).order("creada_en");
   }
 
-  /** Cuenta los votos de una pregunta agrupados por una sola columna (nunca por puesto). */
+  /**
+   * Cuenta los votos de una pregunta agrupados por una sola columna (nunca expone puestos).
+   * Por grupo cuenta puestos distintos: en selección múltiple un voto ocupa varias filas.
+   */
   async function contarVotos(preguntaId: string, columna: "grupo_id" | "opcion_id") {
-    const { data, error } = await db.from("votos").select(columna).eq("pregunta_id", preguntaId);
+    const { data, error } = await db.from("votos").select(`${columna}, puesto_id`).eq("pregunta_id", preguntaId);
     if (error) throw new Error(`No se pudieron contar los votos: ${error.message}`);
     const conteo = new Map<string, number>();
-    for (const fila of data as Record<string, string>[]) {
+    const vistos = new Set<string>();
+    for (const fila of data as unknown as Record<string, string>[]) {
+      if (columna === "grupo_id") {
+        if (vistos.has(fila.puesto_id)) continue;
+        vistos.add(fila.puesto_id);
+      }
       conteo.set(fila[columna], (conteo.get(fila[columna]) ?? 0) + 1);
     }
     return conteo;
@@ -187,13 +197,17 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
 
     obtenerPregunta,
 
-    async insertarPregunta({ enunciado, opciones }) {
+    async insertarPregunta({ enunciado, multiple, opciones }) {
       const ordenadas = [...opciones].sort((a, b) => a.orden - b.orden);
       const { data: preguntaId, error } = await db.rpc("crear_pregunta", {
         p_enunciado: enunciado,
         p_opciones: ordenadas.map((o) => o.texto),
       });
       if (error) throw new Error(`No se pudo crear la pregunta: ${error.message}`);
+      if (multiple) {
+        const { error: errorMultiple } = await db.from("preguntas").update({ multiple: true }).eq("id", preguntaId);
+        if (errorMultiple) throw new Error(`No se pudo marcar la pregunta como múltiple: ${errorMultiple.message}`);
+      }
       const creada = await obtenerPregunta(preguntaId);
       if (!creada) throw new Error("No se pudo leer la pregunta creada");
       return creada;
@@ -289,12 +303,12 @@ export function crearRepositorioSupabase(db: SupabaseClient): Repositorio {
       return new Set(data.map((v) => v.pregunta_id as string));
     },
 
-    async insertarVoto({ puestoId, grupoId, preguntaId, opcionId }) {
-      const { data, error } = await db.rpc("emitir_voto", {
+    async insertarVoto({ puestoId, grupoId, preguntaId, opcionIds }) {
+      const { data, error } = await db.rpc("emitir_votos", {
         p_puesto_id: puestoId,
         p_grupo_id: grupoId,
         p_pregunta_id: preguntaId,
-        p_opcion_id: opcionId,
+        p_opcion_ids: opcionIds,
       });
       if (error) {
         throw conflictoDeUnicidad(error) ?? new Error(`No se pudo registrar el voto: ${error.message}`);

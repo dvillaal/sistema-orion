@@ -20,11 +20,13 @@ export async function crearPregunta(
 
   const enunciado = String(datos.get("enunciado") ?? "");
   const opcionesTexto = String(datos.get("opciones") ?? "");
+  const multiple = datos.get("multiple") === "on";
 
   try {
     const pregunta = await motorServidor().crearPregunta({
       enunciado,
       opciones: opcionesTexto.split(/\r?\n/),
+      multiple,
     });
     refresh();
     return { preguntaCreada: pregunta.enunciado };

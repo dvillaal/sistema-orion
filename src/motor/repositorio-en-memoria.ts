@@ -21,6 +21,7 @@ function cederTurno(): Promise<void> {
 export function crearRepositorioEnMemoria(): Repositorio {
   const grupos: GrupoGuardado[] = [];
   const preguntas: PreguntaGuardada[] = [];
+  // Una fila por opción elegida, como en la base: un voto múltiple ocupa varias filas.
   const votos: { puestoId: string; grupoId: string; preguntaId: string; opcionId: string }[] = [];
   const imagenes = new Map<string, Uint8Array>();
 
@@ -131,11 +132,12 @@ export function crearRepositorioEnMemoria(): Repositorio {
       return true;
     },
 
-    async insertarPregunta({ enunciado, opciones }) {
+    async insertarPregunta({ enunciado, multiple, opciones }) {
       const pregunta: PreguntaGuardada = {
         id: randomUUID(),
         enunciado,
         estado: "borrador",
+        multiple,
         opciones: opciones.map((o) => ({ id: randomUUID(), ...o })),
         votosHabilitadosAlLanzar: [],
       };
@@ -184,7 +186,10 @@ export function crearRepositorioEnMemoria(): Repositorio {
 
     async votosEmitidosPorGrupo(preguntaId) {
       const conteo = new Map<string, number>();
+      const vistos = new Set<string>();
       for (const v of votos.filter((v) => v.preguntaId === preguntaId)) {
+        if (vistos.has(v.puestoId)) continue;
+        vistos.add(v.puestoId);
         conteo.set(v.grupoId, (conteo.get(v.grupoId) ?? 0) + 1);
       }
       return conteo;
@@ -228,16 +233,22 @@ export function crearRepositorioEnMemoria(): Repositorio {
       // Todo lo que sigue es síncrono, así que es atómico como la función emitir_voto de la base.
       const pregunta = preguntas.find((p) => p.id === voto.preguntaId);
       if (pregunta?.estado !== "abierta") return "pregunta_no_abierta";
+      const { opcionIds, ...datos } = voto;
+      if (opcionIds.length < 1 || (!pregunta.multiple && opcionIds.length > 1) || new Set(opcionIds).size !== opcionIds.length) {
+        return "opciones_no_validas";
+      }
       const puesto = grupos.find((g) => g.id === voto.grupoId)?.puestos.find((p) => p.id === voto.puestoId);
       if (!puesto || puesto.invalidado) return "puesto_invalidado";
       const habilitados =
         pregunta.votosHabilitadosAlLanzar.find((g) => g.grupoId === voto.grupoId)?.votosHabilitados ?? 0;
-      const usados = votos.filter((v) => v.preguntaId === voto.preguntaId && v.grupoId === voto.grupoId).length;
+      const usados = new Set(
+        votos.filter((v) => v.preguntaId === voto.preguntaId && v.grupoId === voto.grupoId).map((v) => v.puestoId),
+      ).size;
       if (usados >= habilitados) return "sin_votos_habilitados";
       if (votos.some((v) => v.puestoId === voto.puestoId && v.preguntaId === voto.preguntaId)) {
         throw new ConflictoDeUnicidad("voto");
       }
-      votos.push({ ...voto });
+      votos.push(...opcionIds.map((opcionId) => ({ ...datos, opcionId })));
       return "registrado";
     },
   };

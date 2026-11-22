@@ -540,3 +540,62 @@ describe("ajustar votos habilitados con preguntas en curso", () => {
     expect(await motor.puestosQueVotaronEnAbiertas()).toEqual(new Set([primero.id]));
   });
 });
+
+describe("selección múltiple", () => {
+  async function preparar() {
+    const motor = motorNuevo();
+    const grupo = await motor.registrarGrupo({ nombre: "Clan Orión", votosHabilitados: 2 });
+    const pregunta = await motor.crearPregunta({
+      enunciado: "¿Qué comisiones apoyas?",
+      opciones: ["Proyectos", "Finanzas", "Imagen"],
+      multiple: true,
+    });
+    await motor.lanzarPregunta(pregunta.id);
+    const [proyectos, finanzas, imagen] = pregunta.opciones.map((o) => o.id);
+    return { motor, pregunta, codigos: grupo.puestos.map((p) => p.codigo), proyectos, finanzas, imagen };
+  }
+
+  it("un puesto elige varias opciones y cuenta como un solo voto emitido", async () => {
+    const { motor, pregunta, codigos, proyectos, finanzas, imagen } = await preparar();
+
+    await motor.emitirVoto({ codigo: codigos[0], preguntaId: pregunta.id, opcionIds: [proyectos, finanzas] });
+    await motor.emitirVoto({ codigo: codigos[1], preguntaId: pregunta.id, opcionIds: [finanzas] });
+
+    expect((await motor.avance(pregunta.id)).votosEmitidos).toBe(2);
+    await motor.cerrarPregunta(pregunta.id);
+    const resultados = await motor.resultados(pregunta.id);
+    expect(resultados.votosEmitidos).toBe(2);
+    expect(resultados.opciones.map((o) => o.votos)).toEqual([1, 2, 0]);
+    expect(imagen).toBeDefined();
+  });
+
+  it("el puesto no puede volver a votar después de un voto múltiple", async () => {
+    const { motor, pregunta, codigos, proyectos, finanzas } = await preparar();
+    await motor.emitirVoto({ codigo: codigos[0], preguntaId: pregunta.id, opcionIds: [proyectos, finanzas] });
+
+    await expect(
+      motor.emitirVoto({ codigo: codigos[0], preguntaId: pregunta.id, opcionIds: [proyectos] }),
+    ).rejects.toThrow(ErrorDeDominio);
+    expect(await motor.preguntasPendientes(codigos[0])).toEqual([]);
+  });
+
+  it("una pregunta normal rechaza varias opciones", async () => {
+    const motor = motorNuevo();
+    const grupo = await motor.registrarGrupo({ nombre: "Clan Orión", votosHabilitados: 1 });
+    const pregunta = await motor.crearPregunta({ enunciado: "¿Acta?", opciones: ["Sí", "No"] });
+    await motor.lanzarPregunta(pregunta.id);
+
+    await expect(
+      motor.emitirVoto({
+        codigo: grupo.puestos[0].codigo,
+        preguntaId: pregunta.id,
+        opcionIds: pregunta.opciones.map((o) => o.id),
+      }),
+    ).rejects.toThrow(ErrorDeDominio);
+  });
+
+  it("duplicar conserva la selección múltiple", async () => {
+    const { motor, pregunta } = await preparar();
+    expect((await motor.duplicarPregunta(pregunta.id)).multiple).toBe(true);
+  });
+});

@@ -30,6 +30,8 @@ export interface Pregunta {
   id: string;
   enunciado: string;
   estado: EstadoPregunta;
+  /** Selección múltiple: cada puesto puede elegir varias opciones en su único voto. */
+  multiple: boolean;
   opciones: Opcion[];
 }
 
@@ -60,6 +62,8 @@ export interface DatosNuevaPregunta {
   enunciado: string;
   /** Textos de las opciones, en el orden en que se mostrarán. */
   opciones: string[];
+  /** Selección múltiple (por defecto, una sola opción). */
+  multiple?: boolean;
 }
 
 /** Quien vota usando un código de puesto; el sistema no lo identifica como persona. */

@@ -106,7 +106,7 @@ export interface Motor {
   /** Preguntas abiertas en las que el puesto todavía puede votar. */
   preguntasPendientes(codigoEscrito: string): Promise<Pregunta[]>;
   /** Registra un voto definitivo y secreto: no devuelve ni expone la opción elegida. */
-  emitirVoto(voto: { codigo: string; preguntaId: string; opcionId: string }): Promise<void>;
+  emitirVoto(voto: { codigo: string; preguntaId: string } & ({ opcionId: string } | { opcionIds: string[] })): Promise<void>;
 }
 
 export interface OpcionesMotor {
@@ -133,6 +133,7 @@ function aPregunta(guardada: PreguntaGuardada): Pregunta {
     id: guardada.id,
     enunciado: guardada.enunciado,
     estado: guardada.estado,
+    multiple: guardada.multiple,
     opciones: [...guardada.opciones]
       .sort((a, b) => a.orden - b.orden)
       .map(({ id, texto, imagen }) => ({ id, texto, ...(imagen && { imagen: imagen.url }) })),
@@ -247,13 +248,17 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
   }
 
   async function calcularResultados(pregunta: PreguntaGuardada): Promise<Resultados> {
-    const porOpcion = await repositorio.votosPorOpcion(pregunta.id);
+    const [porOpcion, porGrupo] = await Promise.all([
+      repositorio.votosPorOpcion(pregunta.id),
+      repositorio.votosEmitidosPorGrupo(pregunta.id),
+    ]);
     const opciones = aPregunta(pregunta).opciones.map((o) => ({ ...o, votos: porOpcion.get(o.id) ?? 0 }));
     return {
       preguntaId: pregunta.id,
       enunciado: pregunta.enunciado,
       opciones,
-      votosEmitidos: opciones.reduce((total, o) => total + o.votos, 0),
+      // Puestos que votaron: en selección múltiple, un voto suma en varias opciones.
+      votosEmitidos: [...porGrupo.values()].reduce((total, n) => total + n, 0),
       votosHabilitados: pregunta.votosHabilitadosAlLanzar.reduce((total, g) => total + g.votosHabilitados, 0),
       ...(pregunta.cerradaEn && { cerradaEn: pregunta.cerradaEn }),
     };
@@ -399,6 +404,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
 
       const guardada = await repositorio.insertarPregunta({
         enunciado,
+        multiple: datos.multiple === true,
         opciones: opciones.map((texto, i) => ({ texto, orden: i + 1 })),
       });
       return aPregunta(guardada);
@@ -441,6 +447,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
       const ordenadas = [...original.opciones].sort((a, b) => a.orden - b.orden);
       const copia = await repositorio.insertarPregunta({
         enunciado: original.enunciado,
+        multiple: original.multiple,
         opciones: ordenadas.map((o, i) => ({ texto: o.texto, orden: i + 1 })),
       });
       // Cada imagen se copia: así el duplicado puede cambiarla o eliminarla sin tocar la original.
@@ -567,12 +574,19 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
         .map(aPregunta);
     },
 
-    async emitirVoto({ codigo, preguntaId, opcionId }) {
+    async emitirVoto(voto) {
+      const { codigo, preguntaId } = voto;
+      const opcionIds = "opcionIds" in voto ? voto.opcionIds : [voto.opcionId];
       const votante = await ingresar(codigo);
       const pregunta = await preguntaExistente(preguntaId);
       if (pregunta.estado === "cerrada") throw new ErrorDeDominio("Esta pregunta ya se cerró; tu voto no se registró.");
       if (pregunta.estado !== "abierta") throw new ErrorDeDominio("Esta pregunta todavía no está abierta.");
-      if (!pregunta.opciones.some((o) => o.id === opcionId)) {
+      if (opcionIds.length === 0) throw new ErrorDeDominio("Elige al menos una opción.");
+      if (!pregunta.multiple && opcionIds.length > 1) {
+        throw new ErrorDeDominio("En esta pregunta solo se puede elegir una opción.");
+      }
+      if (new Set(opcionIds).size !== opcionIds.length) throw new ErrorDeDominio("Elegiste la misma opción dos veces.");
+      if (opcionIds.some((id) => !pregunta.opciones.some((o) => o.id === id))) {
         throw new ErrorDeDominio("Esa opción no pertenece a esta pregunta.");
       }
 
@@ -590,7 +604,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
           puestoId: votante.puesto.id,
           grupoId: votante.grupo.id,
           preguntaId,
-          opcionId,
+          opcionIds,
         });
       } catch (error) {
         if (error instanceof ConflictoDeUnicidad) throw new ErrorDeDominio(YA_VOTO);
@@ -601,6 +615,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
         throw new ErrorDeDominio("Esta pregunta ya se cerró; tu voto no se registró.");
       }
       if (resultado === "puesto_invalidado") throw new ErrorDeDominio(CODIGO_NO_VALIDO);
+      if (resultado === "opciones_no_validas") throw new ErrorDeDominio("Las opciones elegidas no son válidas.");
       if (resultado === "sin_votos_habilitados") {
         throw new ErrorDeDominio("Tu grupo ya usó todos sus votos habilitados en esta pregunta.");
       }
