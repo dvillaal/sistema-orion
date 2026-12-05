@@ -1,6 +1,7 @@
 /**
  * Reglas de las imágenes de las opciones: única fuente de los tipos, el tamaño máximo y sus
- * mensajes. Sin dependencias, para usarlas también en el navegador (aviso antes de enviar).
+ * mensajes. Sin dependencias, para usarlas también en el navegador: allí una imagen que pasa del
+ * máximo se reduce antes de enviarla (admin/reducir-imagen.ts), así que quien sube no ve límite.
  * El bucket de Storage (migración 0006) repite estos límites como segunda barrera.
  */
 
@@ -29,6 +30,7 @@ export const MENSAJES_IMAGEN = {
   vacia: "Elige un archivo de imagen.",
   tipoNoPermitido: `La imagen debe ser ${NOMBRES_DE_TIPOS.slice(0, -1).join(", ")} o ${NOMBRES_DE_TIPOS.at(-1)}.`,
   demasiadoGrande: `La imagen pesa más de ${TAMANO_MAXIMO_IMAGEN_MB} MB. Usa una imagen más liviana.`,
+  noSePudoReducir: "No se pudo leer o reducir esa imagen. Prueba con otra (PNG, JPG o WEBP).",
   soloEnBorrador: "Las imágenes solo se pueden cambiar mientras la pregunta está en Borrador.",
   opcionInexistente: "Esa opción no pertenece a esta pregunta.",
 } as const;
