@@ -3,11 +3,13 @@ import { ImagenOpcion } from "./imagen-opcion";
 import { TextoVotosEmitidos } from "./texto-votos-emitidos";
 
 /**
- * Totales por opción en el orden de la pregunta. No resalta ganador ni resuelve empates:
- * la asamblea interpreta los resultados según sus reglas.
+ * Totales por opción, de la más votada a la menos votada; en un empate se conserva el orden de la
+ * pregunta. No resalta ganador ni resuelve empates: la asamblea interpreta los resultados.
  */
 export function ResultadosPregunta({ resultados }: { resultados: Resultados }) {
-  const { opciones, votosEmitidos, votosHabilitados } = resultados;
+  const { votosEmitidos, votosHabilitados } = resultados;
+  // sort es estable: las opciones empatadas quedan en el orden de la pregunta.
+  const opciones = [...resultados.opciones].sort((a, b) => b.votos - a.votos);
   return (
     <div className="resultados">
       <ul>

@@ -99,7 +99,7 @@ export interface PuestoSinVotar {
 export interface Resultados extends VotosEmitidos {
   preguntaId: string;
   enunciado: string;
-  /** En el orden de la pregunta, no ordenadas por votos. */
+  /** En el orden de la pregunta; las pantallas las muestran de la más votada a la menos votada. */
   opciones: (Opcion & { votos: number })[];
   /** Fecha y hora del cierre, en formato ISO 8601 (UTC). Falta solo si no quedó registrada. */
   cerradaEn?: string;
