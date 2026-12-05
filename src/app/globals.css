@@ -1678,3 +1678,31 @@ main.sesion-votante {
     overflow: visible;
   }
 }
+
+/* Acceso a la administración: botón pequeño y discreto, pero visible y fácil de tocar. */
+.acceso-admin {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 999px;
+  padding: 0.25rem 0.8rem;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.acceso-admin:hover,
+.acceso-admin:focus-visible {
+  background: rgb(255 255 255 / 0.15);
+}
+
+@media (min-width: 761px) and (min-aspect-ratio: 1001 / 1000) {
+  /* En PC, en el espacio morado libre entre el pentágono y los chevrones del diseño. */
+  .acceso-admin {
+    left: 17cqw;
+    bottom: 2.2cqw;
+    font-size: max(0.75rem, 0.85cqw);
+    padding: 0.35cqw 1cqw;
+    color: #ffffff;
+  }
+}
