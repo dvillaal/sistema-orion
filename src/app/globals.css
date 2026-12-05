@@ -1736,3 +1736,14 @@ label.casilla input[type="checkbox"] {
 label.casilla .suave {
   font-weight: 400;
 }
+
+/* Resultados públicos: quién falta por votar en una pregunta abierta. */
+.faltan-votar p {
+  margin: 0 0 0.4rem;
+}
+
+.faltan-votar ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  line-height: 1.5;
+}
