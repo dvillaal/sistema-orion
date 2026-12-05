@@ -1700,7 +1700,7 @@ main.sesion-votante {
 @media (min-width: 761px) and (min-aspect-ratio: 1001 / 1000) {
   /* En PC, en el espacio morado libre bajo el logo de la Región Bogotá. */
   .acceso-admin {
-    left: 12.5cqw;
+    left: 10.4cqw;
     bottom: 12.5cqw;
     font-size: max(0.75rem, 0.85cqw);
     padding: 0.35cqw 1cqw;
