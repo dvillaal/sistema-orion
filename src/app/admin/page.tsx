@@ -33,11 +33,12 @@ export default function PanelAdministrador() {
 async function ContenidoPanel() {
   const sesionVenceEn = await verificarAdministrador();
   const motor = motorServidor();
-  const [grupos, puestosQueVotaron, preguntas, avances, cerradas] = await Promise.all([
+  const [grupos, puestosQueVotaron, preguntas, avances, sinVotar, cerradas] = await Promise.all([
     motor.listarGrupos(),
     motor.puestosQueVotaronEnAbiertas(),
     motor.listarPreguntas(),
     motor.avanceDePreguntasAbiertas(),
+    motor.puestosSinVotar(),
     motor.resultadosDePreguntasCerradas(),
   ]);
   const resultados = new Map(cerradas.map((r) => [r.preguntaId, r]));
@@ -46,7 +47,7 @@ async function ContenidoPanel() {
     <>
       <FormularioPregunta />
       <ActualizacionAutomatica sesionVenceEn={sesionVenceEn} />
-      <ListaPreguntas preguntas={preguntas} avances={avances} resultados={resultados} />
+      <ListaPreguntas preguntas={preguntas} avances={avances} sinVotar={sinVotar} resultados={resultados} />
       <FormularioGrupo />
       <section className="tarjeta">
         <div className="encabezado-seccion">

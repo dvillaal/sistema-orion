@@ -3,11 +3,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { motorServidor } from "@/lib/motor-servidor";
-import { Escenario, Pildora } from "../componentes/marca";
+import { TituloImpulso } from "../componentes/marca";
 import { RefrescoPeriodico } from "../componentes/refresco-periodico";
 import { ResultadosPregunta } from "../componentes/resultados-pregunta";
 
-export const metadata: Metadata = { title: "Resultados · Sistema Orión" };
+export const metadata: Metadata = { title: "Resultados · Sistema IMPULSO" };
 
 /**
  * Resultados públicos, sin código: solo las preguntas cerradas. Los votos de una pregunta
@@ -15,21 +15,19 @@ export const metadata: Metadata = { title: "Resultados · Sistema Orión" };
  */
 export default function PaginaResultados() {
   return (
-    <Escenario fondo={4} className="pagina-resultados">
-      <section className="columna-resultados">
-        <Pildora>Resultados de la Asamblea</Pildora>
-        <Suspense fallback={<p className="suave">Cargando…</p>}>
+    <div className="escenario-resultados">
+      <main className="pagina-resultados">
+        <TituloImpulso>
+          <span className="tiempo-real">Resultados en Tiempo Real</span>
+        </TituloImpulso>
+        <Suspense fallback={<p className="tarjeta-impulso">Cargando…</p>}>
           <ListaResultados />
         </Suspense>
-      </section>
-      <aside className="columna-foto">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/diseno/foto-banderas.webp" alt="" className="foto-resultados" width={653} height={768} />
         <Link href="/" className="boton-pildora">
           Volver al inicio
         </Link>
-      </aside>
-    </Escenario>
+      </main>
+    </div>
   );
 }
 
@@ -41,12 +39,12 @@ async function ListaResultados() {
     <>
       <RefrescoPeriodico />
       {cerradas.length === 0 ? (
-        <p className="tarjeta-diseno suave">
+        <p className="tarjeta-impulso">
           Todavía no hay preguntas cerradas. Los resultados aparecen aquí cuando se cierra cada votación.
         </p>
       ) : (
         cerradas.map((resultados) => (
-          <article key={resultados.preguntaId} className="tarjeta-diseno resultado-publico">
+          <article key={resultados.preguntaId} className="tarjeta-impulso resultado-publico">
             <h2>{resultados.enunciado}</h2>
             <ResultadosPregunta resultados={resultados} />
           </article>

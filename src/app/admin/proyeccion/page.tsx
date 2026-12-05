@@ -6,7 +6,7 @@ import { ResultadosPregunta } from "../../componentes/resultados-pregunta";
 import { TextoVotosEmitidos } from "../../componentes/texto-votos-emitidos";
 import { ActualizacionAutomatica } from "../actualizacion-automatica";
 
-export const metadata: Metadata = { title: "Vista de proyección · Sistema Orión" };
+export const metadata: Metadata = { title: "Vista de proyección · Sistema IMPULSO" };
 
 /**
  * Vista de proyección: solo lectura, sin códigos de puesto ni controles de administración.

@@ -6,7 +6,7 @@ import { motorServidor } from "@/lib/motor-servidor";
 import { verificarAdministrador } from "@/lib/sesion-administrador";
 
 export const metadata: Metadata = {
-  title: "Resultados para el acta · Sistema Orión",
+  title: "Resultados para el acta · Sistema IMPULSO",
 };
 
 /** La asamblea es en Colombia; el servidor (Vercel) corre en UTC. */

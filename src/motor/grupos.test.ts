@@ -29,13 +29,13 @@ describe("registrar grupos", () => {
     expect(halcones.puestos.map((p) => p.numero)).toEqual([1, 2, 3]);
   });
 
-  it("los códigos de puesto tienen formato XXX-XXX y no usan caracteres ambiguos", async () => {
+  it("los códigos de puesto tienen 4 caracteres y no usan caracteres ambiguos", async () => {
     const motor = crearMotor(crearRepositorioEnMemoria());
 
     const grupo = await motor.registrarGrupo({ nombre: "Halcones", votosHabilitados: 50 });
 
     for (const { codigo } of grupo.puestos) {
-      expect(codigo).toMatch(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/);
+      expect(codigo).toMatch(/^[A-Z2-9]{4}$/);
       expect(codigo).not.toMatch(/[01OIL]/);
     }
   });

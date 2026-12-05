@@ -9,6 +9,7 @@ import type {
   Grupo,
   ImagenNueva,
   Pregunta,
+  PuestoSinVotar,
   Votante,
   VistaDeProyeccion,
 } from "./dominio";
@@ -35,6 +36,7 @@ export type {
   Opcion,
   Pregunta,
   Puesto,
+  PuestoSinVotar,
   Votante,
   VistaDeProyeccion,
   VotosEmitidos,
@@ -65,6 +67,8 @@ export interface Motor {
   eliminarGrupo(grupoId: string): Promise<void>;
   /** Puestos que ya votaron en alguna pregunta abierta, para decidir cuál invalidar. */
   puestosQueVotaronEnAbiertas(): Promise<Set<string>>;
+  /** Por pregunta abierta, los puestos que pueden votar y aún no lo han hecho, ordenados por grupo y número. */
+  puestosSinVotar(): Promise<Map<string, PuestoSinVotar[]>>;
   listarPreguntas(): Promise<Pregunta[]>;
   crearPregunta(datos: DatosNuevaPregunta): Promise<Pregunta>;
   /**
@@ -174,7 +178,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
   async function generarCodigosNuevos(cantidad: number): Promise<CodigoDePuesto[]> {
     const enUso = await repositorio.codigosEnUso();
     const codigos: CodigoDePuesto[] = [];
-    // Con ~900 millones de códigos posibles, un choque es rarísimo; el límite solo evita
+    // Con ~920 mil códigos posibles, un choque es raro a esta escala; el límite solo evita
     // un bucle infinito si el generador deja de producir códigos nuevos.
     let intentosRestantes = cantidad * 100;
     while (codigos.length < cantidad) {
@@ -391,6 +395,35 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
       const abiertas = (await repositorio.listarPreguntas()).filter((p) => p.estado === "abierta");
       if (abiertas.length === 0) return new Set();
       return repositorio.puestosQueVotaron(abiertas.map((p) => p.id));
+    },
+
+    async puestosSinVotar() {
+      const abiertas = (await repositorio.listarPreguntas()).filter((p) => p.estado === "abierta");
+      if (abiertas.length === 0) return new Map();
+      const grupos = new Map((await repositorio.listarGrupos()).map((g) => [g.id, g]));
+      return new Map(
+        await Promise.all(
+          abiertas.map(async (pregunta) => {
+            const [votaron, emitidosPorGrupo] = await Promise.all([
+              repositorio.puestosQueVotaron([pregunta.id]),
+              repositorio.votosEmitidosPorGrupo(pregunta.id),
+            ]);
+            const pendientes: PuestoSinVotar[] = [];
+            for (const { grupoId, votosHabilitados } of pregunta.votosHabilitadosAlLanzar) {
+              const grupo = grupos.get(grupoId);
+              // Un grupo que ya usó todos sus votos no tiene puestos que puedan votar.
+              if (!grupo || (emitidosPorGrupo.get(grupoId) ?? 0) >= votosHabilitados) continue;
+              for (const puesto of grupo.puestos) {
+                if (!puesto.invalidado && !votaron.has(puesto.id)) {
+                  pendientes.push({ grupo: grupo.nombre, numero: puesto.numero, codigo: puesto.codigo });
+                }
+              }
+            }
+            pendientes.sort((a, b) => a.grupo.localeCompare(b.grupo, "es") || a.numero - b.numero);
+            return [pregunta.id, pendientes] as const;
+          }),
+        ),
+      );
     },
 
     async listarPreguntas() {

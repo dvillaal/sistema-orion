@@ -1,14 +1,18 @@
-/* Paleta del diseño «Plataforma» (Canva): azul noche, tarjetas azules y naranja. */
+/* Paleta del diseño «Sistema IMPULSO» (Canva): morado, lima, naranja y oliva. */
 :root {
-  --fondo: #051a3d;
-  --superficie: #0e326d;
+  --fondo: #3a0054;
+  --superficie: #4d006e;
   --texto: #ffffff;
-  --texto-suave: #c3cde3;
-  --borde: #2d4f8f;
-  --acento: #f7900f;
+  --texto-suave: #e2cdf0;
+  --borde: #8a4aad;
+  --acento: #ff5722;
   --acento-texto: #ffffff;
   --error: #ffb4a8;
-  --exito: #7ee2a8;
+  --exito: #d4e157;
+  --morado: #4d006e;
+  --lima: #aab91a;
+  --oliva: #3e4421;
+  --cielo: #42086f;
   color-scheme: dark;
 }
 
@@ -601,25 +605,8 @@ main.proyeccion {
   height: 9rem;
 }
 
-/* Diseño "Plataforma": pantallas del votante y resultados públicos */
-.escenario {
-  min-height: 100dvh;
-  background-color: var(--fondo);
-  background-size: cover;
-  background-position: center bottom;
-  background-attachment: fixed;
-}
 
-main.diseno {
-  max-width: 78rem;
-  padding: 2.5rem 2rem;
-  gap: 1.5rem;
-}
-
-.naranja {
-  color: var(--acento);
-}
-
+/* ===== Diseño «Sistema IMPULSO»: inicio, votación y resultados públicos ===== */
 .solo-lectores {
   position: absolute;
   width: 1px;
@@ -629,17 +616,23 @@ main.diseno {
   white-space: nowrap;
 }
 
-.pildora {
-  align-self: flex-start;
-  background: var(--acento);
-  color: var(--acento-texto);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  border-radius: 999px;
-  padding: 0.45rem 1.5rem;
-  font-size: 1.1rem;
-  line-height: 1.3;
+.solo-movil {
+  display: none;
+}
+
+.aviso {
+  border-radius: 1rem;
+  padding: 0.7rem 1rem;
+  background: rgb(30 0 45 / 0.9);
+  font-weight: 500;
+}
+
+.aviso.exito {
+  border: 2px solid var(--lima);
+}
+
+.aviso.error {
+  border: 2px solid var(--error);
 }
 
 .boton-pildora {
@@ -650,7 +643,7 @@ main.diseno {
   padding: 0.7rem 1.75rem;
   border-radius: 999px;
   background: var(--acento);
-  color: var(--acento-texto);
+  color: #ffffff;
   font-weight: 700;
   font-size: 1.1rem;
   text-decoration: none;
@@ -659,8 +652,8 @@ main.diseno {
 
 .boton-pildora.secundario {
   background: transparent;
-  color: var(--texto);
-  border-color: var(--acento);
+  color: #ffffff;
+  border-color: #ffffff;
 }
 
 .boton-pildora:disabled {
@@ -668,232 +661,253 @@ main.diseno {
   cursor: not-allowed;
 }
 
-.tarjeta-diseno {
-  background: var(--superficie);
-  border-radius: 1.75rem;
-  padding: 1.5rem 1.75rem;
+.titulo-impulso {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-}
-
-.logos {
-  display: block;
-  width: 100%;
-  max-width: 30rem;
-  height: auto;
-}
-
-.aviso {
-  border-radius: 1rem;
-  padding: 0.75rem 1rem;
-  background: rgb(5 26 61 / 0.85);
-  font-weight: 500;
-}
-
-.aviso.exito {
-  border: 2px solid var(--exito);
-}
-
-.aviso.error {
-  border: 2px solid var(--error);
-}
-
-.enlace-discreto {
-  color: var(--texto-suave);
-  font-size: 0.85rem;
-}
-
-/* Inicio */
-main.portada {
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas:
-    "foto ingreso"
-    "foto marca"
-    "pie creditos";
-  align-content: center;
-  column-gap: 4rem;
-  row-gap: 1.75rem;
-}
-
-.foto-portada {
-  grid-area: foto;
-  /* Cuadrada, pero sin pasar del alto disponible: así el inicio cabe sin desplazarse. */
-  width: min(100%, calc(100dvh - 16rem));
-  justify-self: start;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 1.75rem;
-  align-self: center;
-}
-
-.ingreso-portada {
-  grid-area: ingreso;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  align-self: end;
-}
-
-.titulo-arr {
-  font-size: clamp(3.5rem, min(9vw, 14dvh), 7.5rem);
-  font-weight: 700;
   line-height: 0.95;
+  font-weight: 700;
+}
+
+.titulo-impulso .sistema {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.titulo-impulso .impulso {
+  font-weight: 700;
   letter-spacing: 0.01em;
+}
+
+/* --- Inicio --- */
+.inicio {
+  min-height: 100dvh;
+  background: var(--morado);
+  display: grid;
+  place-items: center;
+}
+
+/* En PC el lienzo es la imagen del diseño (proporción 1920×1221) y los controles van encima. */
+.lienzo-inicio {
+  position: relative;
+  width: min(100vw, calc(100dvh * 1920 / 1221));
+  aspect-ratio: 1920 / 1221;
+  background: url(/diseno/impulso/inicio-pc.webp) center / 100% 100% no-repeat;
+  container-type: inline-size;
+}
+
+.lienzo-inicio .titulo-impulso,
+.lienzo-inicio .asamblea,
+.lienzo-inicio .texto-creditos {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.acciones-inicio {
+  position: absolute;
+  left: 0;
+  top: 23.7%;
+  width: 33.4cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 2.35cqw;
+}
+
+.barra-naranja {
+  display: flex;
+  align-items: center;
+  height: 6.1cqw;
+  background: var(--acento);
+  color: #ffffff;
+  border-radius: 0 2.4cqw 2.4cqw 0;
+  font-size: 1.75cqw;
+  font-weight: 400;
+  text-decoration: none;
+  border: none;
 }
 
 .formulario-codigo {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.8cqw;
 }
 
-.formulario-codigo label {
-  font-weight: 700;
-  font-size: 1.25rem;
+.formulario-codigo .barra-naranja {
+  padding-right: 0.8cqw;
 }
 
-.formulario-codigo .entrada-codigo {
-  background: var(--acento);
-  color: #ffffff;
+.entrada-codigo {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
   border: none;
-  border-radius: 999px;
-  padding: 0.9rem 1.75rem;
-  font-family: inherit;
+  color: #ffffff;
+  font: inherit;
+  font-size: 1.75cqw;
+  text-align: center;
+  padding: 0 0 0 4cqw;
+  border-radius: 0;
+}
+
+.entrada-codigo:not(:placeholder-shown) {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
   font-weight: 700;
-  font-size: 1.75rem;
-  letter-spacing: 0.12em;
-  text-align: left;
+  font-size: 2.3cqw;
 }
 
-.formulario-codigo .entrada-codigo::placeholder {
-  color: rgb(255 255 255 / 0.6);
+.entrada-codigo::placeholder {
+  color: #ffffff;
+  opacity: 1;
 }
 
-.formulario-codigo .entrada-codigo:focus-visible {
-  outline: 3px solid #ffffff;
-  outline-offset: 3px;
+.entrada-codigo:focus-visible {
+  outline: none;
 }
 
-.formulario-codigo .boton-pildora {
-  align-self: flex-start;
+.formulario-codigo .barra-naranja:focus-within {
+  outline: 0.2cqw solid #ffffff;
+  outline-offset: 0.25cqw;
 }
 
-.marca-portada {
-  grid-area: marca;
+.boton-entrar {
+  flex: none;
+  width: 4.4cqw;
+  height: 4.4cqw;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--acento);
+  font-size: 2.1cqw;
+  font-weight: 700;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.enlace-resultados {
+  width: 31cqw;
+  justify-content: center;
+  padding-left: 1.5cqw;
+}
+
+.enlace-resultados:focus-visible {
+  outline: 0.2cqw solid #ffffff;
+  outline-offset: 0.25cqw;
+}
+
+.acciones-inicio .aviso,
+.acciones-inicio .cargando {
+  order: 5;
+  width: 31cqw;
+  margin-left: 1.5cqw;
+  font-size: max(0.8rem, 1.05cqw);
+  padding: 0.5cqw 1cqw;
+}
+
+.formulario-codigo .aviso {
+  order: 0;
+  margin-left: 1.5cqw;
+}
+
+.acceso-admin {
+  position: absolute;
+  left: 1cqw;
+  bottom: 0.6cqw;
+  font-size: max(0.7rem, 0.75cqw);
+  color: rgb(255 255 255 / 0.55);
+}
+
+/* --- Votación --- */
+.escenario-votacion {
+  min-height: 100dvh;
+  background: var(--morado) url(/diseno/impulso/votacion-ilustracion.webp) right top / auto 100dvh no-repeat fixed;
+}
+
+.sesion-votante {
+  width: min(51vw, 62rem);
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 1rem;
+  gap: 1.4rem;
+  padding: 0 0 2rem;
 }
 
-.marca-orion {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.nombre-sistema {
-  font-size: clamp(2.25rem, 4.5vw, 3.25rem);
-  font-weight: 400;
-  line-height: 1.05;
-  padding-right: 1rem;
-  border-right: 2px solid var(--texto);
-}
-
-.lema-sistema {
-  font-weight: 700;
-  font-size: 1.15rem;
+.cabecera-impulso {
+  padding: clamp(1.5rem, 8vh, 6rem) 2rem 0 2.9vw;
+  font-size: clamp(1.1rem, 1.75vw, 2.1rem);
   line-height: 1.3;
 }
 
-.pie-portada {
-  grid-area: pie;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  font-size: 1.15rem;
-}
-
-.creditos {
-  grid-area: creditos;
-  align-self: end;
-  justify-self: end;
-  max-width: 22rem;
-  font-size: 0.85rem;
-  line-height: 1.35;
-}
-
-/* Votación */
-.cabecera-votante {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem 2rem;
-}
-
-.cabecera-votante .logos {
-  max-width: 26rem;
-}
-
-.pregunta-votante {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 2rem 4rem;
-  align-items: start;
-}
-
-.tarjeta-enunciado {
-  min-height: 22rem;
-  justify-content: center;
-  text-align: center;
-  padding: 2rem 2.5rem;
+.cabecera-impulso::after {
+  content: "";
+  display: block;
+  width: 32vw;
+  height: 3px;
+  margin: clamp(0.75rem, 3.5vh, 2.25rem) 0 0 -2.9vw;
+  background: #ffffff;
 }
 
 .etiqueta-pregunta {
+  padding-left: 1.6vw;
+  font-size: clamp(1.4rem, 2.1vw, 2.5rem);
   font-weight: 700;
-  text-transform: uppercase;
-  font-size: 1.2rem;
+  line-height: 1;
 }
 
-.tarjeta-enunciado h2 {
+.caja-pregunta {
+  background: var(--oliva);
+  border-radius: 0 1.5rem 1.5rem 0;
+  padding: 1.75rem 2.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.caja-pregunta h2 {
   font-weight: 400;
-  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
-  line-height: 1.25;
+  font-size: clamp(1.1rem, 1.55vw, 1.9rem);
+  line-height: 1.2;
+}
+
+.caja-pregunta .suave {
+  color: #ffffff;
+  opacity: 0.8;
 }
 
 .columna-opciones {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-}
-
-.columna-opciones > .boton-pildora {
-  width: 100%;
+  gap: 1.1rem;
+  padding: 0.6rem 2rem 0 2vw;
 }
 
 .opciones-votante {
   border: none;
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: clamp(0.75rem, 4.5vh, 3rem);
 }
 
 .opcion-votante {
   position: relative;
+  display: flex;
   flex-direction: row;
+  align-items: center;
   justify-content: center;
-  text-align: center;
-  background: var(--superficie);
-  border: 2px solid transparent;
+  min-height: clamp(3.25rem, 7.4vh, 5rem);
+  background: var(--lima);
+  color: #1e002c;
+  border: 3px solid transparent;
   border-radius: 999px;
-  padding: 0.85rem 1.5rem;
-  font-weight: 500;
-  font-size: 1.3rem;
+  padding: 0.6rem 1.5rem;
+  font-weight: 700;
+  font-size: clamp(1.1rem, 1.5vw, 1.7rem);
+  text-align: center;
   cursor: pointer;
 }
 
@@ -905,40 +919,86 @@ main.portada {
 
 .opcion-votante:has(input:focus-visible) {
   outline: 3px solid #ffffff;
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .opcion-votante.elegida {
   background: var(--acento);
+  color: #ffffff;
   border-color: #ffffff;
   outline: none;
-  font-weight: 700;
+}
+
+.opcion-votante.elegida::before {
+  content: "✓ ";
+  white-space: pre;
+}
+
+.columna-opciones > .boton-pildora {
+  align-self: center;
+  min-width: 60%;
+}
+
+.tarjeta-impulso {
+  background: var(--oliva);
+  border-radius: 1.5rem;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sesion-votante > .tarjeta-impulso,
+.sesion-votante > .aviso {
+  margin: 0 2rem 0 2vw;
 }
 
 .sin-pendientes {
   text-align: center;
   font-size: 1.2rem;
-  padding: 3rem 1.5rem;
+  padding: 2.5rem 1.5rem;
+}
+
+.confirmacion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.fila-botones {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.fila-botones .boton-pildora {
+  flex: 1;
+  padding-inline: 1rem;
 }
 
 .pie-votante {
+  margin-top: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
+  padding: 0 2rem 0 2vw;
 }
 
-.votos-habilitados {
-  font-style: italic;
-  font-weight: 500;
-  text-transform: uppercase;
+.pie-votante .puesto {
+  opacity: 0.85;
 }
 
 .enlaces-votante {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.6rem;
+}
+
+.enlaces-votante .boton-pildora {
+  min-height: 2.6rem;
+  padding: 0.4rem 1.25rem;
+  font-size: 1rem;
 }
 
 /* Carrusel de opciones con imagen */
@@ -965,19 +1025,18 @@ main.portada {
 
 .imagen-carrusel .imagen-opcion {
   width: 100%;
-  /* Se achica en pantallas bajas para que la pregunta quepa sin desplazarse. */
-  max-height: clamp(10rem, calc(100dvh - 26.5rem), 24rem);
+  max-height: clamp(9rem, calc(100dvh - 30rem), 24rem);
   object-fit: contain;
   border-radius: 1rem;
-  background: rgb(5 26 61 / 0.6);
+  background: rgb(30 0 45 / 0.6);
 }
 
 .sin-imagen {
   width: 100%;
-  min-height: 14rem;
+  min-height: 12rem;
   display: grid;
   place-items: center;
-  background: var(--superficie);
+  background: var(--oliva);
   border-radius: 1rem;
   font-size: 1.4rem;
   text-align: center;
@@ -990,7 +1049,7 @@ main.portada {
   height: 3.25rem;
   border-radius: 50%;
   background: #ffffff;
-  color: var(--fondo);
+  color: var(--morado);
   font-size: 1.6rem;
   font-weight: 700;
   padding: 0;
@@ -998,32 +1057,52 @@ main.portada {
 
 .nombre-opcion {
   width: 100%;
+  min-height: clamp(3.25rem, 7.4vh, 5rem);
+  background: var(--lima);
+  border-color: var(--lima);
+  color: #1e002c;
   text-transform: uppercase;
-  font-weight: 500;
-  font-size: 1.3rem;
+  font-size: clamp(1.1rem, 1.5vw, 1.7rem);
 }
 
 .nombre-opcion.elegida {
+  background: var(--acento);
   border-color: #ffffff;
-  font-weight: 700;
+  color: #ffffff;
 }
 
 .contador-carrusel {
   font-size: 0.95rem;
 }
 
-/* Resultados públicos */
-main.pagina-resultados {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 2rem 4rem;
-  align-items: start;
+/* --- Resultados públicos --- */
+.escenario-resultados {
+  min-height: 100dvh;
+  background: var(--cielo) url(/diseno/impulso/resultados-fondo.webp) right bottom / cover no-repeat fixed;
 }
 
-.columna-resultados {
+.pagina-resultados {
+  width: min(100%, 52rem);
+  padding: clamp(1.5rem, 7vh, 5rem) 2rem 3rem 5.3vw;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+
+.pagina-resultados .titulo-impulso {
+  font-size: clamp(2.5rem, 3.6vw, 4.25rem);
+  margin-bottom: 0.25rem;
+}
+
+.pagina-resultados .titulo-impulso .tiempo-real {
+  font-size: 0.45em;
+  font-weight: 400;
+  margin-top: 0.4em;
+}
+
+.resultado-publico {
+  background: rgb(77 0 110 / 0.92);
+  border: 2px solid rgb(255 255 255 / 0.15);
 }
 
 .resultado-publico h2 {
@@ -1033,122 +1112,210 @@ main.pagina-resultados {
 
 .resultado-publico .barra {
   height: 0.7rem;
-  background: rgb(255 255 255 / 0.15);
+  background: rgb(255 255 255 / 0.18);
 }
 
-.columna-foto {
-  position: sticky;
-  top: 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+.resultado-publico .barra > div {
+  background: var(--lima);
 }
 
-.foto-resultados {
-  width: 100%;
-  height: auto;
-  max-height: 70dvh;
-  object-fit: cover;
-  border-radius: 1.75rem;
+.pagina-resultados > .boton-pildora {
+  align-self: flex-start;
 }
 
-/* Celular: todo en una columna */
-@media (max-width: 760px) {
-  .escenario {
-    background-attachment: scroll;
-    background-position: center;
+/* --- Celular y pantallas verticales --- */
+@media (max-width: 760px), (max-aspect-ratio: 1 / 1) {
+  .solo-movil {
+    display: block;
   }
 
-  main.diseno {
-    padding: 1.25rem 1rem 1.5rem;
-    gap: 1rem;
+  .inicio {
+    display: block;
   }
 
-  main.portada {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "ingreso"
-      "marca"
-      "foto"
-      "pie"
-      "creditos";
-    row-gap: 0.9rem;
-    align-content: start;
+  .lienzo-inicio {
+    width: 100%;
+    aspect-ratio: auto;
+    min-height: 100dvh;
+    background: var(--morado);
+    container-type: normal;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.1rem;
+    padding: 0 0 0;
   }
 
-  .titulo-arr {
-    text-align: center;
+  .lienzo-inicio .titulo-impulso,
+  .lienzo-inicio .asamblea,
+  .lienzo-inicio .texto-creditos {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
   }
 
-  .formulario-codigo label {
-    font-size: 1.1rem;
-    text-align: center;
+  .logo-scouts {
+    width: 11rem;
+    height: auto;
+    margin-top: 0.75rem;
   }
 
-  .formulario-codigo .entrada-codigo {
-    text-align: center;
+  .lienzo-inicio .titulo-impulso {
+    align-self: flex-start;
+    padding-left: 1.5rem;
+    font-size: 3rem;
+  }
+
+  .acciones-inicio {
+    position: static;
+    width: 100%;
+    gap: 0.9rem;
+    padding-right: 1.25rem;
+  }
+
+  .barra-naranja {
+    height: 3.75rem;
+    border-radius: 0 1.5rem 1.5rem 0;
+    font-size: 1.15rem;
+  }
+
+  .formulario-codigo {
+    gap: 0.5rem;
+  }
+
+  .formulario-codigo .barra-naranja {
+    padding-right: 0.5rem;
+  }
+
+  .entrada-codigo {
+    font-size: 1.15rem;
+    padding-left: 1.25rem;
+  }
+
+  .entrada-codigo:not(:placeholder-shown) {
     font-size: 1.5rem;
   }
 
-  .formulario-codigo .boton-pildora,
-  .marca-portada .boton-pildora {
-    align-self: stretch;
+  .boton-entrar {
+    width: 2.9rem;
+    height: 2.9rem;
+    font-size: 1.4rem;
   }
 
-  .marca-portada {
-    align-items: stretch;
+  .enlace-resultados {
+    width: 92%;
+    padding-left: 0;
   }
 
-  .marca-orion {
-    justify-content: center;
+  .acciones-inicio .aviso,
+  .acciones-inicio .cargando,
+  .formulario-codigo .aviso {
+    width: auto;
+    margin: 0 0 0 1.25rem;
+    font-size: 0.95rem;
+    padding: 0.6rem 0.9rem;
   }
 
-  .foto-portada {
+  .ilustracion-inicio {
     width: 100%;
-    aspect-ratio: 16 / 9;
+    height: auto;
   }
 
-  .pie-portada {
+  .lienzo-inicio .asamblea {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.05;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .logo-bogota {
+    width: 14rem;
+    height: auto;
+  }
+
+  .creditos-inicio {
+    width: 100%;
+    margin-top: auto;
+    background: var(--lima);
+    display: flex;
     align-items: center;
-    text-align: center;
-    font-size: 1rem;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem 1.5rem;
   }
 
-  .creditos {
-    justify-self: center;
-    text-align: center;
+  .texto-creditos {
+    font-size: 0.75rem;
+    line-height: 1.3;
   }
 
-  .cabecera-votante {
-    flex-direction: column-reverse;
-    align-items: stretch;
+  .logo-antioquia {
+    flex: none;
+    width: 6.5rem;
+    height: auto;
   }
 
-  .cabecera-votante .logos {
-    max-width: 18rem;
-    margin: 0 auto;
+  .acceso-admin {
+    position: static;
+    display: inline-block;
+    margin-top: 0.4rem;
+    font-size: 0.75rem;
+    color: rgb(255 255 255 / 0.85);
   }
 
-  .pildora {
-    align-self: stretch;
-    text-align: center;
-    font-size: 1rem;
-    padding: 0.45rem 1rem;
+  /* Votación */
+  .escenario-votacion {
+    background-image: none;
   }
 
-  .pregunta-votante {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
+  .sesion-votante {
+    width: 100%;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
   }
 
-  .tarjeta-enunciado {
-    min-height: 0;
-    padding: 1.25rem 1.25rem 1.5rem;
+  .logo-bogota-votacion {
+    width: 11rem;
+    height: auto;
+    margin: 0.9rem auto 0;
   }
 
-  .opcion-votante,
-  .nombre-opcion {
-    font-size: 1.15rem;
+  .cabecera-impulso {
+    padding: 0 1.25rem;
+    font-size: 1.05rem;
+  }
+
+  .cabecera-impulso::after {
+    width: 70%;
+    margin: 0.6rem 0 0 -1.25rem;
+  }
+
+  .etiqueta-pregunta {
+    padding-left: 1.25rem;
+    font-size: 1.5rem;
+  }
+
+  .caja-pregunta {
+    margin-right: 0.75rem;
+    padding: 1rem 1.25rem;
+  }
+
+  .columna-opciones,
+  .pie-votante {
+    padding: 0 1.25rem;
+  }
+
+  .sesion-votante > .tarjeta-impulso,
+  .sesion-votante > .aviso {
+    margin: 0 1.25rem;
+  }
+
+  .opciones-votante {
+    gap: 0.75rem;
   }
 
   .flecha {
@@ -1157,12 +1324,13 @@ main.pagina-resultados {
   }
 
   .imagen-carrusel .imagen-opcion {
-    max-height: clamp(6rem, calc(100dvh - 36rem), 18rem);
+    max-height: clamp(7rem, calc(100dvh - 34rem), 18rem);
   }
 
   .pie-votante {
     flex-direction: column;
     align-items: stretch;
+    text-align: center;
   }
 
   .enlaces-votante {
@@ -1170,334 +1338,343 @@ main.pagina-resultados {
     grid-template-columns: 1fr 1fr;
   }
 
-  .enlaces-votante .boton-pildora {
-    padding-inline: 0.75rem;
-    font-size: 1rem;
+  /* Resultados */
+  .escenario-resultados {
+    background-attachment: scroll;
+    background-size: 220% auto;
+    background-position: 85% bottom;
   }
 
-  main.pagina-resultados {
-    grid-template-columns: minmax(0, 1fr);
+  .pagina-resultados {
+    padding: 1.5rem 1rem 14rem;
   }
 
-  .columna-foto {
-    position: static;
-  }
-
-  .foto-resultados {
-    max-height: 14rem;
+  .pagina-resultados > .boton-pildora {
+    align-self: stretch;
   }
 }
 
-/* Estrellas y burbujas: posiciones en espacios vacios de cada pantalla, PC y celular */
-.escenario {
+.pregunta-votante {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+
+/* Las pantallas del diseño no usan el ancho máximo ni el relleno del <main> general. */
+main.lienzo-inicio,
+main.sesion-votante,
+main.pagina-resultados {
+  max-width: none;
+  margin: 0;
+}
+
+main.lienzo-inicio {
+  padding: 0;
+  display: block;
+}
+
+.entrada-codigo:placeholder-shown {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 1 / 1) {
+  main.lienzo-inicio {
+    display: flex;
+  }
+}
+
+/* En pantallas más anchas que la imagen, las barras naranjas siguen hasta el borde izquierdo. */
+.acciones-inicio .barra-naranja {
   position: relative;
-  overflow: hidden;
 }
 
-.escenario > main {
+.acciones-inicio .barra-naranja::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 100%;
+  width: 50vw;
+  height: 100%;
+  background: var(--acento);
+}
+
+.inicio {
+  overflow-x: hidden;
+}
+
+/* Fondos fijos en una capa aparte: background-attachment: fixed deja restos al repintar. */
+.escenario-votacion,
+.escenario-resultados {
+  position: relative;
+  background: var(--morado);
+}
+
+.escenario-resultados {
+  background: var(--cielo);
+}
+
+.escenario-votacion::before,
+.escenario-resultados::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: url(/diseno/impulso/votacion-ilustracion.webp) right top / auto 100dvh no-repeat;
+}
+
+.escenario-resultados::before {
+  background: url(/diseno/impulso/resultados-fondo.webp) right bottom / cover no-repeat;
+}
+
+.escenario-votacion > main,
+.escenario-resultados > main {
   position: relative;
   z-index: 1;
 }
 
-.adornos {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.adorno {
-  position: absolute;
-  height: auto;
-}
-
-.adorno.estrella-blanca,
-.adorno.estrella-amarilla {
-  animation: titilar 4s ease-in-out infinite;
-}
-
-.adorno:nth-child(3n + 1) {
-  animation-delay: -1.5s;
-}
-
-.adorno:nth-child(3n + 2) {
-  animation-delay: -3s;
-}
-
-@keyframes titilar {
-  50% {
-    opacity: 0.45;
-    transform: scale(0.85);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .adorno {
-    animation: none !important;
-  }
-}
-
-/* Inicio */
-.fondo-1 .adorno-1 {
-  left: 49%;
-  top: 7%;
-  width: 20px;
-}
-.fondo-1 .adorno-2 {
-  left: 58%;
-  top: 90%;
-  width: 24px;
-}
-.fondo-1 .adorno-3 {
-  left: 91.5%;
-  top: 5%;
-  width: 14px;
-}
-.fondo-1 .adorno-4 {
-  left: 51%;
-  top: 20%;
-  width: 13px;
-}
-.fondo-1 .adorno-5 {
-  left: 83%;
-  top: 70%;
-  width: 14px;
-}
-.fondo-1 .adorno-6 {
-  left: 96%;
-  top: 73%;
-  width: 26px;
-}
-.fondo-1 .adorno-7 {
-  left: 49.5%;
-  top: 91%;
-  width: 28px;
-}
-
-/* Pregunta de texto: entre la etiqueta del grupo y los logos, junto a la tarjeta y abajo */
-.fondo-2 .adorno-1 {
-  left: 55%;
-  top: 52px;
-  width: 13px;
-}
-.fondo-2 .adorno-2 {
-  left: 60.5%;
-  top: 30px;
-  width: 26px;
-}
-.fondo-2 .adorno-3 {
-  left: 4.5%;
-  top: 190px;
-  width: 20px;
-}
-.fondo-2 .adorno-4 {
-  left: 45%;
-  bottom: 50px;
-  width: 30px;
-}
-
-/* Pregunta con imagenes */
-.fondo-3 .adorno-1 {
-  left: 2.5%;
-  top: 30px;
-  width: 22px;
-}
-.fondo-3 .adorno-2 {
-  left: 55%;
-  top: 52px;
-  width: 13px;
-}
-.fondo-3 .adorno-3 {
-  left: 60.5%;
-  top: 30px;
-  width: 26px;
-}
-.fondo-3 .adorno-4 {
-  left: 4.5%;
-  top: 190px;
-  width: 20px;
-}
-.fondo-3 .adorno-5 {
-  left: 49.3%;
-  top: 150px;
-  width: 14px;
-}
-.fondo-3 .adorno-6 {
-  left: 45%;
-  bottom: 50px;
-  width: 30px;
-}
-
-@media (max-width: 760px) {
-  .fondo-1 .adorno-1 {
-    left: 88%;
-    top: 22px;
-    width: 18px;
-  }
-  .fondo-1 .adorno-2 {
-    left: 4%;
-    top: 350px;
-    width: 16px;
-  }
-  .fondo-1 .adorno-3 {
-    left: 8%;
-    top: 24px;
-    width: 10px;
-  }
-  .fondo-1 .adorno-4 {
-    left: 90%;
-    top: 300px;
-    width: 10px;
-  }
-  .fondo-1 .adorno-6 {
-    left: 5%;
-    top: 70px;
-    width: 20px;
-  }
-  .fondo-1 .adorno-5,
-  .fondo-1 .adorno-7 {
+@media (max-width: 760px), (max-aspect-ratio: 1 / 1) {
+  .escenario-votacion::before {
     display: none;
   }
 
-  /* Votacion: solo a los lados de los logos */
-  .fondo-2 .adorno-1,
-  .fondo-3 .adorno-2 {
-    left: 4%;
-    top: 34px;
-    width: 10px;
-  }
-  .fondo-2 .adorno-2,
-  .fondo-3 .adorno-3 {
-    left: 90%;
-    top: 22px;
-    width: 18px;
-  }
-  .fondo-2 .adorno-3,
-  .fondo-2 .adorno-4,
-  .fondo-3 .adorno-1,
-  .fondo-3 .adorno-4,
-  .fondo-3 .adorno-5,
-  .fondo-3 .adorno-6 {
-    display: none;
+  .escenario-resultados::before {
+    position: absolute;
+    background-size: 220% auto;
+    background-position: 85% bottom;
   }
 }
 
-/* Pantallas bajas: compactar para que todo quepa sin desplazarse cuando es posible */
-@media (min-width: 761px) and (max-height: 720px) {
-  main.portada {
-    padding-block: 1.25rem;
-    row-gap: 1rem;
-  }
-
-  .ingreso-portada,
-  .formulario-codigo,
-  .marca-portada {
-    gap: 0.6rem;
-  }
-
-  .titulo-arr {
-    font-size: clamp(3rem, 11dvh, 6rem);
-  }
-
-  .formulario-codigo label {
-    font-size: 1.1rem;
-  }
-
-  .formulario-codigo .entrada-codigo {
-    font-size: 1.4rem;
-    padding-block: 0.6rem;
-  }
-
-  .portada .boton-pildora {
-    min-height: 2.6rem;
-    padding-block: 0.45rem;
-  }
-
-  .nombre-sistema {
-    font-size: 2.3rem;
-  }
-
-  .lema-sistema {
-    font-size: 1rem;
-  }
-
-  .pie-portada {
-    font-size: 1rem;
-    gap: 0.5rem;
-  }
-
-  .pie-portada .logos {
-    max-width: 22rem;
-  }
-
-  .foto-portada {
-    width: min(100%, calc(100dvh - 12rem));
-  }
+.boton-pildora:disabled {
+  background: rgb(255 255 255 / 0.14);
+  border-color: transparent;
+  color: rgb(255 255 255 / 0.75);
+  opacity: 1;
 }
 
-@media (max-width: 760px) {
-  .solo-pc {
-    display: none;
+/* Panel: quién falta por votar en una pregunta abierta */
+.sin-votar {
+  margin-top: 0.4rem;
+}
+
+.sin-votar summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--acento);
+}
+
+.sin-votar table {
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95rem;
+}
+
+.sin-votar th,
+.sin-votar td {
+  text-align: left;
+  padding: 0.3rem 0.6rem 0.3rem 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+/* ===== Pantalla de preguntas sin desplazamiento: todo se ajusta al alto de la pantalla ===== */
+main.sesion-votante {
+  height: 100dvh;
+  min-height: 0;
+  gap: clamp(0.4rem, 1.6vh, 1rem);
+  padding-bottom: clamp(0.5rem, 2vh, 1.25rem);
+  /* Respaldo: si algo no cabe, se desplaza aquí dentro y el botón de votar nunca queda oculto. */
+  overflow-y: auto;
+}
+
+.cabecera-impulso {
+  flex: none;
+  padding-top: clamp(0.75rem, 4vh, 3rem);
+  font-size: clamp(0.95rem, min(1.35vw, 2.6vh), 1.6rem);
+  line-height: 1.25;
+}
+
+.cabecera-impulso::after {
+  margin-top: clamp(0.4rem, 1.8vh, 1.25rem);
+}
+
+.sesion-votante > .aviso {
+  flex: none;
+  font-size: 0.9rem;
+  padding: 0.4rem 0.8rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pregunta-votante {
+  flex: 1;
+  min-height: 0;
+  gap: clamp(0.4rem, 1.6vh, 1rem);
+}
+
+.etiqueta-pregunta {
+  flex: none;
+  font-size: clamp(1.05rem, min(1.6vw, 3vh), 1.9rem);
+}
+
+.caja-pregunta {
+  flex: none;
+  padding: clamp(0.6rem, 2vh, 1.4rem) 2rem;
+  gap: 0.25rem;
+}
+
+.caja-pregunta h2 {
+  font-size: clamp(0.95rem, min(1.25vw, 2.5vh), 1.55rem);
+  line-height: 1.2;
+}
+
+.caja-pregunta .suave {
+  font-size: 0.85rem;
+}
+
+.columna-opciones {
+  flex: 1;
+  min-height: 0;
+  gap: clamp(0.4rem, 1.5vh, 1rem);
+  padding-top: 0;
+}
+
+.opciones-votante {
+  flex: none;
+  gap: clamp(0.35rem, 1.8vh, 1.4rem);
+}
+
+.opcion-votante,
+.nombre-opcion {
+  min-height: clamp(2.3rem, 5.4vh, 3.6rem);
+  padding-block: 0.25rem;
+  font-size: clamp(0.95rem, min(1.2vw, 2.3vh), 1.35rem);
+}
+
+.columna-opciones > .boton-pildora,
+.fila-botones .boton-pildora {
+  flex: none;
+  min-height: clamp(2.3rem, 5vh, 3rem);
+  padding-block: 0.3rem;
+  font-size: clamp(0.95rem, 2.2vh, 1.1rem);
+}
+
+.confirmacion {
+  flex: none;
+  padding: 0.6rem 1rem;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+}
+
+/* El carrusel toma el espacio que sobra y la imagen se encoge para caber. */
+.carrusel {
+  flex: 1;
+  min-height: 0;
+  gap: clamp(0.3rem, 1vh, 0.6rem);
+}
+
+.marco-carrusel {
+  flex: 1;
+  min-height: 0;
+}
+
+.imagen-carrusel {
+  height: 100%;
+  min-height: 0;
+}
+
+.imagen-carrusel .imagen-opcion,
+.sin-imagen {
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+}
+
+.carrusel .nombre-opcion,
+.contador-carrusel {
+  flex: none;
+}
+
+.contador-carrusel {
+  font-size: 0.8rem;
+}
+
+.flecha {
+  width: clamp(2.3rem, 5.5vh, 3rem);
+  height: clamp(2.3rem, 5.5vh, 3rem);
+  font-size: 1.3rem;
+}
+
+.pie-votante {
+  flex: none;
+  margin-top: 0;
+  font-size: 0.9rem;
+}
+
+.enlaces-votante .boton-pildora {
+  min-height: 2.1rem;
+  padding: 0.2rem 1rem;
+  font-size: 0.9rem;
+}
+
+.sesion-votante > .tarjeta-impulso {
+  flex: none;
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 1 / 1) {
+  .logo-bogota-votacion {
+    flex: none;
+    width: clamp(6rem, 13vh, 9rem);
+    margin-top: 0.5rem;
   }
 
-  .cabecera-votante {
-    gap: 0.6rem;
-  }
-
-  .cabecera-votante .logos {
-    max-width: 14rem;
-  }
-
-  .tarjeta-enunciado {
-    padding: 1rem 1.1rem 1.1rem;
-    gap: 0.4rem;
+  .cabecera-impulso {
+    padding-top: 0;
+    font-size: clamp(0.85rem, 2vh, 1rem);
   }
 
   .etiqueta-pregunta {
-    font-size: 1rem;
+    font-size: clamp(1rem, 2.6vh, 1.3rem);
   }
 
-  .tarjeta-enunciado h2 {
-    font-size: 1.15rem;
+  .caja-pregunta {
+    padding: clamp(0.5rem, 1.5vh, 1rem) 1rem;
   }
 
-  .opciones-votante,
-  .columna-opciones {
-    gap: 0.6rem;
+  .caja-pregunta h2 {
+    font-size: clamp(0.9rem, 2.1vh, 1.1rem);
   }
 
-  .opcion-votante {
-    padding: 0.6rem 1rem;
-  }
-
-  .sesion-votante .boton-pildora {
-    min-height: 2.75rem;
-    padding-block: 0.45rem;
+  .opcion-votante,
+  .nombre-opcion {
+    font-size: clamp(0.9rem, 2.1vh, 1.1rem);
   }
 
   .pie-votante {
-    gap: 0.6rem;
-  }
-
-  .votos-habilitados {
-    font-size: 0.95rem;
-  }
-
-  .carrusel {
+    flex-direction: row;
+    align-items: center;
     gap: 0.5rem;
   }
 
-  .contador-carrusel {
-    font-size: 0.85rem;
+  .enlaces-votante {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .enlaces-votante .boton-pildora {
+    padding-inline: 0.7rem;
+    font-size: 0.8rem;
+    min-height: 2rem;
   }
 }
 
-/* Celulares bajos (con las barras del navegador): la foto del inicio es decorativa y se oculta */
-@media (max-width: 760px) and (max-height: 800px) {
-  .foto-portada {
-    display: none;
-  }
-
-  .pie-portada .logos {
-    max-width: 18rem;
+/* Si aun así no cabe (pregunta muy larga en pantalla muy baja), se permite desplazar. */
+@media (max-height: 520px) {
+  main.sesion-votante {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
   }
 }

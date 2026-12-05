@@ -40,7 +40,7 @@ async function Tarjetas() {
                   {grupo.nombre} · Puesto {puesto.numero}
                 </span>
                 <code className="codigo grande">{puesto.codigo}</code>
-                <span className="suave">Sistema Orión · Asamblea rover</span>
+                <span className="suave">Sistema IMPULSO · Asamblea Regional Rover</span>
               </div>
             ))}
           </div>

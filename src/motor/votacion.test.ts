@@ -80,6 +80,14 @@ function codigosEnSecuencia(...codigos: string[]) {
 }
 
 describe("ingresar con código de puesto", () => {
+  it.each(["k7pq", " K7 PQ ", "k7-pq"])("acepta el código de 4 caracteres escrito como %j", async (escrito) => {
+    const motor = crearMotor(crearRepositorioEnMemoria(), { generarCodigo: codigosEnSecuencia("K7PQ") });
+    await motor.registrarGrupo({ nombre: "Halcones", votosHabilitados: 1 });
+
+    expect((await motor.ingresar(escrito)).codigo).toBe("K7PQ");
+  });
+
+
   it("un votante ingresa con su código y ve su grupo y número de puesto", async () => {
     const motor = crearMotor(crearRepositorioEnMemoria(), {
       generarCodigo: codigosEnSecuencia("HAL-111", "HAL-222"),
@@ -597,5 +605,43 @@ describe("selección múltiple", () => {
   it("duplicar conserva la selección múltiple", async () => {
     const { motor, pregunta } = await preparar();
     expect((await motor.duplicarPregunta(pregunta.id)).multiple).toBe(true);
+  });
+});
+
+describe("quién falta por votar", () => {
+  it("lista, por pregunta abierta, los puestos vigentes que no han votado con su grupo, número y código", async () => {
+    const motor = crearMotor(crearRepositorioEnMemoria(), {
+      generarCodigo: codigosEnSecuencia("LOB1", "HAL1", "HAL2"),
+    });
+    await motor.registrarGrupo({ nombre: "Lobos", votosHabilitados: 1 });
+    await motor.registrarGrupo({ nombre: "Halcones", votosHabilitados: 2 });
+    const acta = await motor.crearPregunta({ enunciado: "¿Acta?", opciones: ["Sí", "No"] });
+    await motor.crearPregunta({ enunciado: "Borrador", opciones: ["Sí", "No"] });
+    await motor.lanzarPregunta(acta.id);
+    await motor.emitirVoto({ codigo: "HAL1", preguntaId: acta.id, opcionId: acta.opciones[0].id });
+
+    const pendientes = await motor.puestosSinVotar();
+
+    expect([...pendientes.keys()]).toEqual([acta.id]);
+    expect(pendientes.get(acta.id)).toEqual([
+      { grupo: "Halcones", numero: 2, codigo: "HAL2" },
+      { grupo: "Lobos", numero: 1, codigo: "LOB1" },
+    ]);
+  });
+
+  it("no lista puestos invalidados ni los de un grupo que ya usó todos sus votos", async () => {
+    const motor = crearMotor(crearRepositorioEnMemoria(), {
+      generarCodigo: codigosEnSecuencia("HAL1", "HAL2", "HAL3"),
+    });
+    const halcones = await motor.registrarGrupo({ nombre: "Halcones", votosHabilitados: 3 });
+    await motor.invalidarPuesto(halcones.id, halcones.puestos[2].id);
+    const acta = await motor.crearPregunta({ enunciado: "¿Acta?", opciones: ["Sí", "No"] });
+    await motor.lanzarPregunta(acta.id);
+    await motor.emitirVoto({ codigo: "HAL1", preguntaId: acta.id, opcionId: acta.opciones[0].id });
+
+    expect((await motor.puestosSinVotar()).get(acta.id)).toEqual([{ grupo: "Halcones", numero: 2, codigo: "HAL2" }]);
+
+    await motor.emitirVoto({ codigo: "HAL2", preguntaId: acta.id, opcionId: acta.opciones[1].id });
+    expect((await motor.puestosSinVotar()).get(acta.id)).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@ import "./globals.css";
 /** El diseño usa Futura Std (de pago); Jost es su equivalente libre. */
 const jost = Jost({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--fuente" });
 
-const DESCRIPCION = "Plataforma Electoral ARR: votaciones de la Asamblea Regional Rover.";
+const DESCRIPCION = "Sistema IMPULSO: votaciones de la Asamblea Regional Rover.";
 
 /**
  * Dirección pública para los enlaces absolutos de las imágenes al compartir (WhatsApp y redes
@@ -18,25 +18,25 @@ const URL_SITIO = process.env.VERCEL ? "https://sistemaorion.antioquiascout.org"
 // opengraph-image.jpg y twitter-image.jpg de esta carpeta (Next.js los enlaza solo).
 export const metadata: Metadata = {
   metadataBase: new URL(URL_SITIO),
-  title: "Sistema Orión",
+  title: "Sistema IMPULSO",
   description: DESCRIPCION,
-  applicationName: "Sistema Orión",
+  applicationName: "Sistema IMPULSO",
   openGraph: {
     type: "website",
     locale: "es_CO",
-    siteName: "Sistema Orión",
-    title: "Sistema Orión · Plataforma Electoral ARR",
+    siteName: "Sistema IMPULSO",
+    title: "Sistema IMPULSO · Asamblea Regional Rover",
     description: DESCRIPCION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Sistema Orión · Plataforma Electoral ARR",
+    title: "Sistema IMPULSO · Asamblea Regional Rover",
     description: DESCRIPCION,
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#051a3d",
+  themeColor: "#4d006e",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,4 +1,4 @@
-import type { Avance, EstadoPregunta, Pregunta, Resultados } from "@/motor/motor";
+import type { Avance, EstadoPregunta, Pregunta, PuestoSinVotar, Resultados } from "@/motor/motor";
 import { ImagenOpcion } from "../componentes/imagen-opcion";
 import { ResultadosPregunta } from "../componentes/resultados-pregunta";
 import { TextoVotosEmitidos } from "../componentes/texto-votos-emitidos";
@@ -16,11 +16,14 @@ const ETIQUETA_ESTADO: Record<EstadoPregunta, string> = {
 export function ListaPreguntas({
   preguntas,
   avances,
+  sinVotar,
   resultados,
 }: {
   preguntas: Pregunta[];
   /** Avance de cada pregunta abierta, por id. */
   avances: Map<string, Avance>;
+  /** Puestos que aún no votan en cada pregunta abierta, por id. */
+  sinVotar: Map<string, PuestoSinVotar[]>;
   /** Resultados de cada pregunta cerrada, por id. */
   resultados: Map<string, Resultados>;
 }) {
@@ -65,7 +68,7 @@ export function ListaPreguntas({
                   </ul>
                 )}
 
-                {avance && <AvancePregunta avance={avance} />}
+                {avance && <AvancePregunta avance={avance} sinVotar={sinVotar.get(pregunta.id) ?? []} />}
                 {pregunta.estado === "borrador" && <BotonLanzar preguntaId={pregunta.id} />}
                 {pregunta.estado === "abierta" && <BotonCerrar preguntaId={pregunta.id} />}
                 <BotonDuplicar preguntaId={pregunta.id} />
@@ -79,7 +82,7 @@ export function ListaPreguntas({
   );
 }
 
-function AvancePregunta({ avance }: { avance: Avance }) {
+function AvancePregunta({ avance, sinVotar }: { avance: Avance; sinVotar: PuestoSinVotar[] }) {
   return (
     <div className="avance">
       <TextoVotosEmitidos votosEmitidos={avance.votosEmitidos} votosHabilitados={avance.votosHabilitados} />
@@ -92,6 +95,31 @@ function AvancePregunta({ avance }: { avance: Avance }) {
             .map((g) => `${g.nombre} (${g.votosPendientes})`)
             .join(", ")}
         </p>
+      )}
+      {sinVotar.length > 0 && (
+        <details className="sin-votar">
+          <summary>Ver quién falta por votar ({sinVotar.length})</summary>
+          <table>
+            <thead>
+              <tr>
+                <th>Grupo</th>
+                <th>Puesto</th>
+                <th>Código</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sinVotar.map((p) => (
+                <tr key={p.codigo}>
+                  <td>{p.grupo}</td>
+                  <td>{p.numero}</td>
+                  <td>
+                    <code className="codigo">{p.codigo}</code>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
       )}
     </div>
   );

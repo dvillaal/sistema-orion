@@ -15,7 +15,7 @@ export interface Puesto {
   codigo: CodigoDePuesto;
 }
 
-/** Código con el que se vota en nombre de un puesto, con formato "XXX-XXX". */
+/** Código con el que se vota en nombre de un puesto: 4 caracteres ("K7PQ"); los antiguos, "XXX-XXX". */
 export type CodigoDePuesto = string;
 
 export interface DatosNuevoGrupo {
@@ -83,6 +83,16 @@ export interface VotosEmitidos {
 /** Cómo va una pregunta abierta. Nunca dice qué se votó. */
 export interface Avance extends VotosEmitidos {
   gruposPendientes: { nombre: string; votosPendientes: number }[];
+}
+
+/**
+ * Puesto que aún no vota en una pregunta abierta, para darle asistencia. Incluye el código:
+ * solo para el panel de administración, nunca para la proyección.
+ */
+export interface PuestoSinVotar {
+  grupo: string;
+  numero: number;
+  codigo: CodigoDePuesto;
 }
 
 /** Resultados de una pregunta cerrada: totales por opción, sin declarar ganador. */

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import type { Pregunta } from "@/motor/motor";
 import { ImagenOpcion } from "../componentes/imagen-opcion";
-import { Escenario, Logos, Pildora } from "../componentes/marca";
+import { LogoBogota, TituloImpulso } from "../componentes/marca";
 import { consultarVotacion, ingresarVotante, votar, type VotanteVisible } from "./acciones";
 
 const CLAVE_CODIGO = "orion.codigoDePuesto";
@@ -65,7 +65,7 @@ export function PantallaVotacion() {
       <PortadaInicio>
         {aviso && <AvisoVisible aviso={aviso} />}
         {cargandoInicial ? (
-          <p className="suave">Cargando…</p>
+          <p className="aviso cargando">Cargando…</p>
         ) : (
           <FormularioCodigo
             codigoInicial={codigoInicial}
@@ -83,59 +83,64 @@ export function PantallaVotacion() {
   return <SesionVotante votante={votante} alSalir={salir} />;
 }
 
-/** Pantalla de inicio del diseño: foto, título, código, marca y créditos. */
+/**
+ * Inicio del diseño. En PC es la imagen del Canva con los controles encima (en el lugar de las
+ * barras naranjas); en celular, las mismas piezas en una columna.
+ */
 function PortadaInicio({ children }: { children: ReactNode }) {
   return (
-    <Escenario fondo={1} className="portada">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/diseno/foto-rovers.webp" alt="" className="foto-portada" width={774} height={768} />
-
-      <div className="ingreso-portada">
-        <h1 className="titulo-arr">
-          <span className="naranja">ARR</span> RAS
-        </h1>
-        {children}
-      </div>
-
-      <div className="marca-portada">
-        <p className="marca-orion">
-          <span className="nombre-sistema">
-            Sistema
-            <br />
-            Orión
-          </span>
-          <span className="lema-sistema">
-            Plataforma
-            <br />
-            Electoral
-            <br />
-            ARR
-          </span>
-        </p>
-        <Link href="/resultados" className="boton-pildora">
-          Ver resultados
-        </Link>
-      </div>
-
-      <div className="pie-portada">
-        <Logos />
-        <p>
-          <strong>Lugar:</strong> Campo Escuela El Temprano.
-        </p>
-      </div>
-
-      <footer className="creditos">
-        <p>
-          <strong>Desarrollado por la Comisión Regional de Proyectos RAS VRS1 2026</strong>
-        </p>
-        <p className="suave">David Henao Londoño, Comisionado (e) de Proyectos</p>
-        <p>
-          <Link href="/admin" className="enlace-discreto">
-            Administración
+    <div className="inicio">
+      <main className="lienzo-inicio">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/diseno/impulso/logo-scouts-colombia.webp"
+          alt="Scouts de Colombia"
+          className="solo-movil logo-scouts"
+          width={285}
+          height={125}
+        />
+        <TituloImpulso />
+        <div className="acciones-inicio">
+          {children}
+          <Link href="/resultados" className="barra-naranja enlace-resultados">
+            Consulte los Resultados
           </Link>
-        </p>
-      </footer>
-    </Escenario>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/diseno/impulso/inicio-ilustracion.webp"
+          alt=""
+          className="solo-movil ilustracion-inicio"
+          width={900}
+          height={620}
+        />
+        <p className="asamblea">Asamblea Regional Rover</p>
+        <LogoBogota className="solo-movil logo-bogota" />
+        <footer className="creditos-inicio">
+          <div>
+            <div className="texto-creditos">
+              <p>
+                Desarrollado por la Comisión Regional de Proyectos de Antioquia Scout con amor para los Jóvenes de
+                nuestro País
+              </p>
+              <p>David Henao Londoño - Comisionado</p>
+              <p>David Villa Alzate - Desarrollo Tecnológico</p>
+            </div>
+            <Link href="/admin" className="acceso-admin">
+              Administración
+            </Link>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/diseno/impulso/logo-antioquia.webp"
+            alt="Antioquia Scout"
+            className="solo-movil logo-antioquia"
+            width={255}
+            height={115}
+          />
+        </footer>
+      </main>
+    </div>
   );
 }
 
@@ -172,26 +177,30 @@ function FormularioCodigo({
         })
       }
     >
-      <label htmlFor="codigo">Ingrese su código para votar:</label>
-      <input
-        id="codigo"
-        name="codigo"
-        required
-        autoComplete="off"
-        autoCapitalize="characters"
-        spellCheck={false}
-        placeholder="ABC-234"
-        defaultValue={codigoInicial}
-        className="entrada-codigo"
-      />
+      <label htmlFor="codigo" className="solo-lectores">
+        Ingrese su código de votación
+      </label>
+      <div className="barra-naranja">
+        <input
+          id="codigo"
+          name="codigo"
+          required
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="Ingrese su Código de Votación"
+          defaultValue={codigoInicial}
+          className="entrada-codigo"
+        />
+        <button type="submit" className="boton-entrar" disabled={enviando} aria-label="Ingresar a votar">
+          {enviando ? "…" : "→"}
+        </button>
+      </div>
       {error && (
         <p className="aviso error" role="alert">
           {error}
         </p>
       )}
-      <button type="submit" className="boton-pildora" disabled={enviando}>
-        {enviando ? "Verificando…" : "Ingresar a votar"}
-      </button>
     </form>
   );
 }
@@ -226,54 +235,53 @@ function SesionVotante({ votante, alSalir }: { votante: VotanteVisible; alSalir:
 
   // Se vota una pregunta a la vez, en el orden en que se lanzaron.
   const actual = pendientes?.[0];
-  const conImagenes = actual?.opciones.some((o) => o.imagen) ?? false;
 
   return (
-    <Escenario fondo={conImagenes ? 3 : 2} className="sesion-votante">
-      <header className="cabecera-votante">
-        <Pildora>Está votando: {votante.grupo}</Pildora>
-        <Logos />
-      </header>
+    <div className="escenario-votacion">
+      <main className="sesion-votante">
+        <LogoBogota className="solo-movil logo-bogota-votacion" />
+        <header className="cabecera-impulso">
+          <p>Está votando: {votante.grupo}</p>
+          <p>Votos Habilitados: {String(votante.votosHabilitados).padStart(2, "0")}</p>
+        </header>
 
-      {sinConexion && <AvisoVisible aviso={{ tipo: "error", texto: "Sin conexión con el servidor. Reintentando…" }} />}
-      {aviso && <AvisoVisible aviso={aviso} />}
+        {sinConexion && <AvisoVisible aviso={{ tipo: "error", texto: "Sin conexión con el servidor. Reintentando…" }} />}
+        {aviso && <AvisoVisible aviso={aviso} />}
 
-      {pendientes === null ? (
-        <p className="tarjeta-diseno suave">Buscando preguntas…</p>
-      ) : !actual ? (
-        <div className="tarjeta-diseno sin-pendientes">
-          <p>No tienes preguntas pendientes.</p>
-          <p className="suave">Esta pantalla se actualiza sola cuando se lance una pregunta.</p>
-        </div>
-      ) : (
-        <TarjetaPregunta
-          // La clave reinicia la elección y el carrusel al pasar a otra pregunta.
-          key={actual.id}
-          pregunta={actual}
-          restantes={pendientes.length - 1}
-          codigo={votante.codigo}
-          alTerminar={(resultado) => {
-            setAviso(resultado);
-            void actualizar();
-          }}
-        />
-      )}
+        {pendientes === null ? (
+          <p className="tarjeta-impulso">Buscando preguntas…</p>
+        ) : !actual ? (
+          <div className="tarjeta-impulso sin-pendientes">
+            <p>No tienes preguntas pendientes.</p>
+            <p className="suave">Esta pantalla se actualiza sola cuando se lance una pregunta.</p>
+          </div>
+        ) : (
+          <TarjetaPregunta
+            // La clave reinicia la elección y el carrusel al pasar a otra pregunta.
+            key={actual.id}
+            pregunta={actual}
+            restantes={pendientes.length - 1}
+            codigo={votante.codigo}
+            alTerminar={(resultado) => {
+              setAviso(resultado);
+              void actualizar();
+            }}
+          />
+        )}
 
-      <footer className="pie-votante">
-        <Pildora className="votos-habilitados">
-          Puesto {votante.puesto} · <span className="solo-pc">Total de </span>votos habilitados:{" "}
-          {votante.votosHabilitados}
-        </Pildora>
-        <div className="enlaces-votante">
-          <Link href="/resultados" className="boton-pildora secundario">
-            Ver resultados
-          </Link>
-          <button type="button" className="boton-pildora secundario" onClick={() => alSalir()}>
-            Cambiar código
-          </button>
-        </div>
-      </footer>
-    </Escenario>
+        <footer className="pie-votante">
+          <p className="puesto">Puesto {votante.puesto}</p>
+          <div className="enlaces-votante">
+            <Link href="/resultados" className="boton-pildora secundario">
+              Ver resultados
+            </Link>
+            <button type="button" className="boton-pildora secundario" onClick={() => alSalir()}>
+              Cambiar código
+            </button>
+          </div>
+        </footer>
+      </main>
+    </div>
   );
 }
 
@@ -310,7 +318,7 @@ function TarjetaPregunta({
         const r = await votar({ codigo, preguntaId: pregunta.id, opcionIds: opcionesElegidas.map((o) => o.id) });
         alTerminar(
           r.ok
-            ? { tipo: "exito", texto: `Tu voto en «${pregunta.enunciado}» fue registrado.` }
+            ? { tipo: "exito", texto: "✓ Tu voto quedó registrado." }
             : { tipo: "error", texto: r.error },
         );
       } catch {
@@ -326,8 +334,8 @@ function TarjetaPregunta({
 
   return (
     <section className="pregunta-votante" aria-labelledby={`enunciado-${pregunta.id}`}>
-      <div className="tarjeta-diseno tarjeta-enunciado">
-        <p className="etiqueta-pregunta">Pregunta</p>
+      <p className="etiqueta-pregunta">Pregunta:</p>
+      <div className="caja-pregunta">
         <h2 id={`enunciado-${pregunta.id}`}>{pregunta.enunciado}</h2>
         {pregunta.multiple && <p className="suave">Puedes elegir varias opciones.</p>}
         {restantes > 0 && (
@@ -371,7 +379,7 @@ function TarjetaPregunta({
             {hayEleccion ? "Votar" : pregunta.multiple ? "Elige una o varias opciones" : "Elige una opción"}
           </button>
         ) : (
-          <div className="confirmacion tarjeta-diseno">
+          <div className="confirmacion tarjeta-impulso">
             <p>
               ¿Confirmas tu voto por <strong>{opcionesElegidas.map((o) => o.texto).join(", ")}</strong>? No se podrá
               cambiar.
