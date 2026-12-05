@@ -1706,3 +1706,33 @@ main.sesion-votante {
     color: #ffffff;
   }
 }
+
+/* Casilla (checkbox) con su texto al lado, como la de selección múltiple en el panel. */
+label.casilla {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.5rem;
+  background: var(--fondo);
+  cursor: pointer;
+}
+
+label.casilla:has(input:checked) {
+  border-color: var(--acento);
+}
+
+label.casilla input[type="checkbox"] {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--acento);
+  cursor: pointer;
+}
+
+label.casilla .suave {
+  font-weight: 400;
+}

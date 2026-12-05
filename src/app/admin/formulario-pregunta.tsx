@@ -29,9 +29,11 @@ export function FormularioPregunta() {
           placeholder={"Sí\nNo\nAbstención"}
         />
       </label>
-      <label>
-        <input type="checkbox" name="multiple" /> Selección múltiple{" "}
-        <span className="suave">(cada puesto puede elegir varias opciones)</span>
+      <label className="casilla">
+        <input type="checkbox" name="multiple" />
+        <span>
+          Selección múltiple <span className="suave">(cada puesto puede elegir varias opciones)</span>
+        </span>
       </label>
       {estado.error && (
         <p className="error" role="alert">
