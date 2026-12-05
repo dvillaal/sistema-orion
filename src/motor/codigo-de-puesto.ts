@@ -1,18 +1,11 @@
 import { randomInt } from "node:crypto";
 
-/** Sin 0/O, 1/I/L ni otros caracteres que se confunden al dictar o copiar a mano. */
-const ALFABETO_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
-/** Largo del código: 4 caracteres, fácil de dictar y escribir (~920 mil combinaciones). */
+/** Largo del código: 4 números, fácil de dictar y de escribir en el teclado numérico del celular. */
 const LARGO_CODIGO = 4;
 
-/** Código de puesto aleatorio de 4 caracteres, por ejemplo "K7PQ". */
+/** Código de puesto aleatorio de 4 números, por ejemplo "0482" (10.000 combinaciones). */
 export function generarCodigoDePuesto(): string {
-  let codigo = "";
-  for (let i = 0; i < LARGO_CODIGO; i++) {
-    codigo += ALFABETO_CODIGO[randomInt(ALFABETO_CODIGO.length)];
-  }
-  return codigo;
+  return String(randomInt(10 ** LARGO_CODIGO)).padStart(LARGO_CODIGO, "0");
 }
 
 /**

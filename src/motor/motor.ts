@@ -178,7 +178,7 @@ export function crearMotor(repositorio: Repositorio, opciones: OpcionesMotor = {
   async function generarCodigosNuevos(cantidad: number): Promise<CodigoDePuesto[]> {
     const enUso = await repositorio.codigosEnUso();
     const codigos: CodigoDePuesto[] = [];
-    // Con ~920 mil códigos posibles, un choque es raro a esta escala; el límite solo evita
+    // Con 10.000 códigos posibles y pocos puestos, los choques se resuelven reintentando; el límite solo evita
     // un bucle infinito si el generador deja de producir códigos nuevos.
     let intentosRestantes = cantidad * 100;
     while (codigos.length < cantidad) {

@@ -80,11 +80,11 @@ function codigosEnSecuencia(...codigos: string[]) {
 }
 
 describe("ingresar con código de puesto", () => {
-  it.each(["k7pq", " K7 PQ ", "k7-pq"])("acepta el código de 4 caracteres escrito como %j", async (escrito) => {
-    const motor = crearMotor(crearRepositorioEnMemoria(), { generarCodigo: codigosEnSecuencia("K7PQ") });
+  it.each(["0482", " 04 82 ", "04-82"])("acepta el código de 4 números escrito como %j", async (escrito) => {
+    const motor = crearMotor(crearRepositorioEnMemoria(), { generarCodigo: codigosEnSecuencia("0482") });
     await motor.registrarGrupo({ nombre: "Halcones", votosHabilitados: 1 });
 
-    expect((await motor.ingresar(escrito)).codigo).toBe("K7PQ");
+    expect((await motor.ingresar(escrito)).codigo).toBe("0482");
   });
 
 

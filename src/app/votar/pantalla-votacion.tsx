@@ -188,6 +188,8 @@ function FormularioCodigo({
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
+          // Los códigos son de 4 números: abre el teclado numérico en el celular.
+          inputMode="numeric"
           placeholder="Ingrese su Código de Votación"
           defaultValue={codigoInicial}
           className="entrada-codigo"

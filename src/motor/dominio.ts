@@ -15,7 +15,7 @@ export interface Puesto {
   codigo: CodigoDePuesto;
 }
 
-/** Código con el que se vota en nombre de un puesto: 4 caracteres ("K7PQ"); los antiguos, "XXX-XXX". */
+/** Código con el que se vota en nombre de un puesto: 4 números ("0482"); los antiguos, "XXX-XXX". */
 export type CodigoDePuesto = string;
 
 export interface DatosNuevoGrupo {
