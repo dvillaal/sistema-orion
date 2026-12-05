@@ -1756,3 +1756,23 @@ p.faltan-votar {
   padding-left: 1.2rem;
   line-height: 1.5;
 }
+
+/* Inicio en PC sin franjas a los lados: la imagen va pegada a la derecha y a todo lo alto; lo que
+   sobra a la izquierda se pinta del morado del panel, y se tapa la franja de ilustración que el
+   diseño deja a la izquierda del borde inclinado (x = 0 en y = 55, x = 128 en y = 1080).
+   En pantallas más angostas que 16:9 (poco comunes en PC) queda morado arriba y abajo. */
+@media (min-width: 761px) and (min-aspect-ratio: 1001 / 1000) {
+  .inicio {
+    place-items: center end;
+  }
+
+  .lienzo-inicio::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--morado);
+    /* El borde inclinado, con un entrante que tapa también el pentágono decorativo de abajo,
+       que quedaría cortado (x 25–185, y 885–1050 del diseño). */
+    clip-path: polygon(0 0, 0.25% 4.5%, 5.45% 79.5%, 10.6% 79.5%, 10.6% 98%, 6.85% 98%, 7.05% 100%, 0 100%);
+  }
+}
