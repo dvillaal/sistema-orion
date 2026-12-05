@@ -85,7 +85,7 @@ export function PantallaVotacion() {
 
 /**
  * Inicio del diseño. En PC es la imagen del Canva con los controles encima (en el lugar de las
- * barras naranjas); en celular, las mismas piezas en una columna.
+ * barras naranjas); en celular, franjas recortadas del diseño vertical con los botones en medio.
  */
 function PortadaInicio({ children }: { children: ReactNode }) {
   return (
@@ -93,11 +93,11 @@ function PortadaInicio({ children }: { children: ReactNode }) {
       <main className="lienzo-inicio">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/diseno/impulso/logo-scouts-colombia.webp"
+          src="/diseno/impulso/movil-cabecera.webp"
           alt="Scouts de Colombia"
-          className="solo-movil logo-scouts"
-          width={285}
-          height={125}
+          className="solo-movil franja-movil cabecera-movil"
+          width={1080}
+          height={228}
         />
         <TituloImpulso />
         <div className="acciones-inicio">
@@ -108,15 +108,30 @@ function PortadaInicio({ children }: { children: ReactNode }) {
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/diseno/impulso/inicio-ilustracion.webp"
+          src="/diseno/impulso/movil-ilustracion.webp"
           alt=""
-          className="solo-movil ilustracion-inicio"
-          width={900}
-          height={620}
+          className="solo-movil franja-movil ilustracion-movil"
+          width={1080}
+          height={544}
         />
         <p className="asamblea">Asamblea Regional Rover</p>
-        <LogoBogota className="solo-movil logo-bogota" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/diseno/impulso/movil-bogota.webp"
+          alt="Scouts de Colombia, Región Bogotá"
+          className="solo-movil franja-movil bogota-movil"
+          width={1080}
+          height={190}
+        />
         <footer className="creditos-inicio">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/diseno/impulso/movil-creditos.webp"
+            alt=""
+            className="solo-movil franja-movil"
+            width={1080}
+            height={159}
+          />
           <div>
             <div className="texto-creditos">
               <p>

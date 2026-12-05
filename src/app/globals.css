@@ -1776,3 +1776,96 @@ p.faltan-votar {
     clip-path: polygon(0 0, 0.25% 4.5%, 5.45% 79.5%, 10.6% 79.5%, 10.6% 98%, 6.85% 98%, 7.05% 100%, 0 100%);
   }
 }
+
+/* Inicio en celular según el diseño vertical (1080×1920): franjas del diseño a todo lo ancho
+   (cabecera, ilustración, logo de Bogotá y créditos) con los botones reales en medio. */
+@media (max-width: 760px), (max-aspect-ratio: 1 / 1) {
+  .lienzo-inicio {
+    gap: 0;
+  }
+
+  .franja-movil {
+    width: 100%;
+    height: auto;
+  }
+
+  .cabecera-movil {
+    order: 1;
+  }
+
+  .ilustracion-movil {
+    order: 2;
+  }
+
+  .bogota-movil {
+    order: 3;
+  }
+
+  .acciones-inicio {
+    order: 4;
+  }
+
+  .creditos-inicio {
+    order: 5;
+  }
+
+  /* El título, la asamblea, los créditos en texto y el logo de Antioquia ya están en las franjas. */
+  .lienzo-inicio .titulo-impulso,
+  .lienzo-inicio .asamblea,
+  .lienzo-inicio .texto-creditos {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lienzo-inicio .logo-antioquia {
+    display: none;
+  }
+
+  /* Botones centrados y redondeados, como en el diseño (x 199–888, alto 125, separación 37). */
+  .acciones-inicio {
+    align-items: center;
+    gap: 3.4vw;
+    padding: 5.4vw 0 7.3vw;
+  }
+
+  .acciones-inicio .formulario-codigo {
+    width: 100%;
+    align-items: center;
+  }
+
+  .acciones-inicio .barra-naranja {
+    width: min(92%, max(64%, 20rem));
+    height: max(3rem, 11.6vw);
+    border-radius: 999px;
+    font-size: max(1rem, 3.6vw);
+  }
+
+  .acciones-inicio .barra-naranja::before {
+    display: none;
+  }
+
+  .entrada-codigo {
+    text-align: center;
+    padding-left: 0.75rem;
+    font-size: max(1rem, 3.6vw);
+  }
+
+  .acciones-inicio .aviso,
+  .acciones-inicio .cargando,
+  .formulario-codigo .aviso {
+    width: min(92%, max(64%, 20rem));
+    margin: 0;
+  }
+
+  .creditos-inicio {
+    margin-top: 0;
+    background: none;
+    padding: 0 0 1.5rem;
+    flex-direction: column;
+    gap: 1rem;
+  }
+}
