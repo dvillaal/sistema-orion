@@ -686,11 +686,11 @@ main.proyeccion {
   place-items: center;
 }
 
-/* En PC el lienzo es la imagen del diseño (proporción 1920×1221) y los controles van encima. */
+/* En PC el lienzo es la imagen del diseño (16:9, 1920×1080) y los controles van encima. */
 .lienzo-inicio {
   position: relative;
-  width: min(100vw, calc(100dvh * 1920 / 1221));
-  aspect-ratio: 1920 / 1221;
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
   background: url(/diseno/impulso/inicio-pc.webp) center / 100% 100% no-repeat;
   container-type: inline-size;
 }
@@ -706,20 +706,21 @@ main.proyeccion {
   white-space: nowrap;
 }
 
+/* Medidas tomadas de las barras naranjas del diseño (1920×1080): y 266 y 432, alto ~114. */
 .acciones-inicio {
   position: absolute;
   left: 0;
-  top: 23.7%;
-  width: 33.4cqw;
+  top: 24.6%;
+  width: 30.5cqw;
   display: flex;
   flex-direction: column;
-  gap: 2.35cqw;
+  gap: 2.75cqw;
 }
 
 .barra-naranja {
   display: flex;
   align-items: center;
-  height: 6.1cqw;
+  height: 5.95cqw;
   background: var(--acento);
   color: #ffffff;
   border-radius: 0 2.4cqw 2.4cqw 0;
@@ -747,9 +748,9 @@ main.proyeccion {
   border: none;
   color: #ffffff;
   font: inherit;
-  font-size: 1.75cqw;
-  text-align: center;
-  padding: 0 0 0 4cqw;
+  font-size: 1.55cqw;
+  text-align: left;
+  padding: 0 0 0 3.9cqw;
   border-radius: 0;
 }
 
@@ -789,7 +790,7 @@ main.proyeccion {
 }
 
 .enlace-resultados {
-  width: 31cqw;
+  width: 28.1cqw;
   justify-content: center;
   padding-left: 1.5cqw;
 }
@@ -802,7 +803,7 @@ main.proyeccion {
 .acciones-inicio .aviso,
 .acciones-inicio .cargando {
   order: 5;
-  width: 31cqw;
+  width: 28.1cqw;
   margin-left: 1.5cqw;
   font-size: max(0.8rem, 1.05cqw);
   padding: 0.5cqw 1cqw;
@@ -1697,10 +1698,10 @@ main.sesion-votante {
 }
 
 @media (min-width: 761px) and (min-aspect-ratio: 1001 / 1000) {
-  /* En PC, en el espacio morado libre entre el pentágono y los chevrones del diseño. */
+  /* En PC, en el espacio morado libre bajo el logo de la Región Bogotá. */
   .acceso-admin {
-    left: 17cqw;
-    bottom: 2.2cqw;
+    left: 12.5cqw;
+    bottom: 12.5cqw;
     font-size: max(0.75rem, 0.85cqw);
     padding: 0.35cqw 1cqw;
     color: #ffffff;
@@ -1737,9 +1738,17 @@ label.casilla .suave {
   font-weight: 400;
 }
 
-/* Resultados públicos: quién falta por votar en una pregunta abierta. */
+/* Proyección: quién falta por votar en una pregunta abierta. */
+.faltan-votar {
+  margin-top: 1rem;
+}
+
 .faltan-votar p {
   margin: 0 0 0.4rem;
+}
+
+p.faltan-votar {
+  margin: 1rem 0 0;
 }
 
 .faltan-votar ul {

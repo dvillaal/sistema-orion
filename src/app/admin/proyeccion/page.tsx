@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { motorServidor } from "@/lib/motor-servidor";
 import { verificarAdministrador } from "@/lib/sesion-administrador";
+import { FaltanPorVotar } from "../../componentes/faltan-por-votar";
 import { ResultadosPregunta } from "../../componentes/resultados-pregunta";
 import { TextoVotosEmitidos } from "../../componentes/texto-votos-emitidos";
 import { ActualizacionAutomatica } from "../actualizacion-automatica";
@@ -10,7 +11,8 @@ export const metadata: Metadata = { title: "Vista de proyección · Sistema IMPU
 
 /**
  * Vista de proyección: solo lectura, sin códigos de puesto ni controles de administración.
- * Las preguntas abiertas muestran solo su avance; los totales aparecen al cerrarlas.
+ * Las preguntas abiertas muestran su avance y quién falta por votar (grupo y número de puesto);
+ * los totales aparecen al cerrarlas.
  */
 export default function PaginaProyeccion() {
   return (
@@ -24,7 +26,8 @@ export default function PaginaProyeccion() {
 
 async function ContenidoProyeccion() {
   const sesionVenceEn = await verificarAdministrador();
-  const { abiertas, cerradas } = await motorServidor().vistaDeProyeccion();
+  const motor = motorServidor();
+  const [{ abiertas, cerradas }, sinVotar] = await Promise.all([motor.vistaDeProyeccion(), motor.puestosSinVotar()]);
 
   return (
     <>
@@ -48,6 +51,7 @@ async function ContenidoProyeccion() {
               <div className="barra" aria-hidden="true">
                 <div style={{ width: `${p.votosHabilitados ? (p.votosEmitidos / p.votosHabilitados) * 100 : 0}%` }} />
               </div>
+              <FaltanPorVotar puestos={sinVotar.get(p.preguntaId) ?? []} />
             </article>
           ))}
         </section>
