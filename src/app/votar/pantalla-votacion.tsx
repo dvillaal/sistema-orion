@@ -8,7 +8,7 @@ import { LogoBogota, TituloImpulso } from "../componentes/marca";
 import { consultarVotacion, ingresarVotante, votar, type VotanteVisible } from "./acciones";
 
 const CLAVE_CODIGO = "orion.codigoDePuesto";
-const INTERVALO_MS = 2500;
+const INTERVALO_MS = 8000;
 
 type Aviso = { tipo: "exito" | "error"; texto: string };
 
@@ -227,7 +227,11 @@ function SesionVotante({ votante, alSalir }: { votante: VotanteVisible; alSalir:
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [sinConexion, setSinConexion] = useState(false);
 
+  const consultando = useRef(false);
   const actualizar = useCallback(async () => {
+    // Sin pedidos mientras la pestaña está oculta ni encima de uno que aún no responde: no ahogar la base.
+    if (consultando.current || document.hidden) return;
+    consultando.current = true;
     try {
       const r = await consultarVotacion(votante.codigo);
       setSinConexion(false);
@@ -237,6 +241,8 @@ function SesionVotante({ votante, alSalir }: { votante: VotanteVisible; alSalir:
     } catch {
       // Se reintenta solo en la próxima actualización.
       setSinConexion(true);
+    } finally {
+      consultando.current = false;
     }
   }, [votante.codigo, alSalir]);
 
