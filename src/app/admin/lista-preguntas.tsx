@@ -98,7 +98,7 @@ function AvancePregunta({ avance, sinVotar }: { avance: Avance; sinVotar: Puesto
       )}
       {sinVotar.length > 0 && (
         <details className="sin-votar">
-          <summary>Ver quién falta por votar ({sinVotar.length})</summary>
+          <summary>Ver puestos que aún pueden votar ({sinVotar.length})</summary>
           <table>
             <thead>
               <tr>

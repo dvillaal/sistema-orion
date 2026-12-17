@@ -51,7 +51,10 @@ async function ContenidoProyeccion() {
               <div className="barra" aria-hidden="true">
                 <div style={{ width: `${p.votosHabilitados ? (p.votosEmitidos / p.votosHabilitados) * 100 : 0}%` }} />
               </div>
-              <FaltanPorVotar puestos={sinVotar.get(p.preguntaId) ?? []} />
+              <FaltanPorVotar
+                votosFaltantes={p.votosHabilitados - p.votosEmitidos}
+                puestos={sinVotar.get(p.preguntaId) ?? []}
+              />
             </article>
           ))}
         </section>

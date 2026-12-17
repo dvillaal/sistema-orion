@@ -44,7 +44,11 @@ export function PantallaVotacion() {
     validar
       .then((r) => {
         if (r?.ok) setVotante(r.votante);
-        else if (r) guardarCodigo(null);
+        else if (r?.bloqueado) {
+          // No se comprobó el código: se conserva para reintentar.
+          setCodigoInicial(guardado ?? "");
+          setAviso({ tipo: "error", texto: r.error });
+        } else if (r) guardarCodigo(null);
       })
       .catch(() => {
         // Sin conexión: deja el código escrito para que el votante solo pulse Ingresar.
@@ -227,17 +231,26 @@ function SesionVotante({ votante, alSalir }: { votante: VotanteVisible; alSalir:
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [sinConexion, setSinConexion] = useState(false);
 
+  // Preguntas ya votadas aquí: una consulta que salió antes del voto no debe volver a mostrarlas.
+  const votadas = useRef(new Set<string>());
   const consultando = useRef(false);
+  const repetir = useRef(false);
   const actualizar = useCallback(async () => {
     // Sin pedidos mientras la pestaña está oculta ni encima de uno que aún no responde: no ahogar la base.
     if (consultando.current || document.hidden) return;
     consultando.current = true;
     try {
-      const r = await consultarVotacion(votante.codigo);
-      setSinConexion(false);
-      if (r.ok) setPendientes(r.preguntas);
-      // El código dejó de ser válido (por ejemplo, fue invalidado).
-      else alSalir({ tipo: "error", texto: r.error });
+      do {
+        repetir.current = false;
+        const r = await consultarVotacion(votante.codigo);
+        setSinConexion(false);
+        if (!r.ok) {
+          // El código dejó de ser válido (por ejemplo, fue invalidado).
+          alSalir({ tipo: "error", texto: r.error });
+          return;
+        }
+        setPendientes(r.preguntas.filter((p) => !votadas.current.has(p.id)));
+      } while (repetir.current);
     } catch {
       // Se reintenta solo en la próxima actualización.
       setSinConexion(true);
@@ -287,6 +300,12 @@ function SesionVotante({ votante, alSalir }: { votante: VotanteVisible; alSalir:
             codigo={votante.codigo}
             alTerminar={(resultado) => {
               setAviso(resultado);
+              if (resultado.tipo === "exito") {
+                votadas.current.add(actual.id);
+                setPendientes((previas) => previas?.filter((p) => p.id !== actual.id) ?? null);
+              }
+              // Si hay una consulta en curso, se repite al terminar: la actual pudo salir antes del voto.
+              repetir.current = true;
               void actualizar();
             }}
           />
@@ -346,10 +365,11 @@ function TarjetaPregunta({
         );
       } catch {
         // No sabemos si el voto llegó: al actualizar, la pregunta desaparece si quedó registrado.
+        // Reintentar es seguro: el servidor acepta un solo voto por puesto y pregunta.
         setConfirmando(false);
         alTerminar({
           tipo: "error",
-          texto: "No hubo conexión al enviar. Si la pregunta sigue aquí, tu voto no se registró: vuelve a intentarlo.",
+          texto: "No hubo conexión al enviar y no sabemos si tu voto llegó. Si la pregunta sigue aquí, vuelve a intentarlo: solo se cuenta un voto.",
         });
       }
     });
